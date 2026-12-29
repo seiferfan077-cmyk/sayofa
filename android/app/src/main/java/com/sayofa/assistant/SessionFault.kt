@@ -14,13 +14,17 @@ data class SessionFault(
     val label: String get() = "PD-$code"
 
     companion object {
+        /** The word "mic" on its own, so "atomic" or "Microsoft" never look like a microphone problem. */
+        private val MIC_WORD = Regex("\\bmic\\b")
+
         fun classify(provider: String, message: String): SessionFault {
             val lower = message.lowercase(Locale.US)
             val (code, fix) = when {
                 "usage limit" in lower || "rate limit" in lower || "429" in lower ||
                     "quota" in lower || "credit" in lower || "402" in lower ->
                     65 to Fix.SWITCH_ASSISTANT
-                "microphone" in lower || "record_audio" in lower || "mic" in lower && "permission" in lower ->
+                "microphone" in lower || "record_audio" in lower ||
+                    (MIC_WORD.containsMatchIn(lower) && "permission" in lower) ->
                     62 to Fix.TYPE_ONLY
                 "sharing" in lower || "projection" in lower || "screen locked" in lower ->
                     61 to Fix.RETRY

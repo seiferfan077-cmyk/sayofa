@@ -59,7 +59,7 @@ object VoiceLanguages {
     }
 
     /** Best BCP-47 locale for Android SpeechRecognizer & TTS. */
-    fun bcp47Locale(raw: String?, fallback: String = "en-US"): String {
+    fun bcp47Locale(raw: String?, fallback: String = Locale.getDefault().toLanguageTag()): String {
         val code = normalize(raw)
         if (code == AUTO_CODE) return fallback
         if ('-' in code) return code

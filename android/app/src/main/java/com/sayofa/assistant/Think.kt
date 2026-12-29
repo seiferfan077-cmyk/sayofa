@@ -44,6 +44,11 @@ object ThinkStore {
     private val lock = Any()
     private var loaded = false
 
+    /** One writer thread: a plan is recorded while a task runs and must not wait for the disk. */
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "sayofa-think-writer").apply { isDaemon = true }
+    }
+
     fun load(ctx: Context) {
         synchronized(lock) {
             if (loaded) return
@@ -91,11 +96,11 @@ object ThinkStore {
 
     private fun trim(ctx: Context) {
         while (traces.size > MAX) traces.removeAt(0)
-        runCatching {
-            File(ctx.applicationContext.filesDir, FILE).writeText(
-                JSONArray().apply { traces.forEach { put(it.toJson()) } }.toString(),
-            )
-        }
+        val encoded = runCatching {
+            JSONArray().apply { traces.forEach { put(it.toJson()) } }.toString()
+        }.getOrNull() ?: return
+        val app = ctx.applicationContext
+        runCatching { writer.execute { runCatching { File(app.filesDir, FILE).writeText(encoded) } } }
     }
 
     /** The last trace of a task about this app or goal, so the next run can start from it. */

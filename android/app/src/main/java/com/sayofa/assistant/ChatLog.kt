@@ -102,9 +102,11 @@ object ChatLog {
     }
 
     fun clear(ctx: Context) {
+        val app = ctx.applicationContext
         synchronized(lock) {
             entries.clear()
-            runCatching { File(ctx.applicationContext.filesDir, FILE).delete() }
+            // Queued on the writer, so an append already in flight cannot put the old thread back on disk.
+            runCatching { writer.execute { runCatching { File(app.filesDir, FILE).delete() } } }
         }
     }
 }

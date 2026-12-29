@@ -78,9 +78,11 @@ object Facts {
     }
 
     fun clear(ctx: Context) {
+        val app = ctx.applicationContext
         synchronized(lock) {
             items.clear()
-            runCatching { File(ctx.applicationContext.filesDir, FILE).delete() }
+            // Queued on the same thread as the writes, so a pending write cannot recreate the file after this.
+            runCatching { writer.execute { runCatching { File(app.filesDir, FILE).delete() } } }
         }
     }
 
