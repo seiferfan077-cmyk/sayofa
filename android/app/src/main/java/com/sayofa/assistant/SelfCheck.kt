@@ -107,7 +107,9 @@ object SelfCheck {
         }
         val known = classifyCrash(crash)
         if (known != null) return known
-        return Diagnosis("healthy", "مفيش مشكلة", Diagnosis.Repair.TRIM_STORES, "")
+        // Healthy means hands off: pruning the crash folder on every start would throw away reports
+        // the user may still want, and there is nothing to fix.
+        return Diagnosis("healthy", "مفيش مشكلة", Diagnosis.Repair.NONE, "")
     }
 
     /** A crash body in, the same diagnosis out, or null when the text is not a crash we recognise. */
@@ -152,20 +154,33 @@ object SelfCheck {
      * Runs the check on the phone, applies the safe repair and returns the line to show, or null when
      * there is nothing to say. Never throws: a check that fails must not break the app it checks.
      */
+    /** A fault older than this belongs to an old session and is not reported as if it just happened. */
+    private const val FAULT_MAX_AGE_MS = 30 * 60_000L
+
+    /** The same line is not repeated inside this window: a check on every start must not nag. */
+    private const val REPEAT_MS = 6 * 60 * 60_000L
+
     fun run(ctx: Context, prefs: Prefs, hasCredentials: Boolean): String? = runCatching {
         val crashFile = CrashStore.latest(ctx)
         val crash = CrashStore.read(crashFile)
         val access = Access.state(ctx, prefs.accessSeenOn)
-        val diagnosis = diagnose(crash, AgentService.lastFault, access, hasCredentials)
+        val fault = AgentService.lastFault?.takeIf { fault ->
+            val at = AgentService.lastFaultAt
+            at == 0L || System.currentTimeMillis() - at < FAULT_MAX_AGE_MS
+        }
+        val diagnosis = diagnose(crash, fault, access, hasCredentials)
 
         when (diagnosis.repair) {
             Diagnosis.Repair.CLEAR_FAULT -> AgentService.clearFault()
             Diagnosis.Repair.REARM_WAKE -> {
                 // The listener lives on the service's main thread; re-arming it from a worker would race it.
-                AgentService.instance?.let { svc ->
+                val svc = AgentService.instance
+                if (svc != null) {
                     android.os.Handler(svc.mainLooper).post { runCatching { svc.armWakeIfEnabled() } }
                 }
                 AgentService.clearFault()
+                // Nothing was re-armed when the service is not connected, so the line must not say it was.
+                if (svc == null) return@runCatching "النظام فصل تحكم سيوفة (حصل قبل كده في HyperOS). الاستماع مش راجع لوحده — افتح الصلاحية من الإعدادات."
             }
             Diagnosis.Repair.TRIM_STORES -> {
                 trimStores(ctx)
@@ -178,7 +193,14 @@ object SelfCheck {
             Diagnosis.Repair.NONE -> Unit
         }
         if (diagnosis.repair != Diagnosis.Repair.NONE) closeCrash(crashFile)
-        diagnosis.note.takeIf { it.isNotBlank() }
+        val note = diagnosis.note.takeIf { it.isNotBlank() } ?: return null
+        val last = ChatLog.snapshot().lastOrNull()
+        if (last != null && !last.user && last.kind == ChatEntry.KIND_NOTE && last.text == note &&
+            System.currentTimeMillis() - last.at < REPEAT_MS
+        ) {
+            return null
+        }
+        note
     }.getOrNull()
 
     /** The phone stores are capped already; this drops the crash reports first when the disk is tight. */

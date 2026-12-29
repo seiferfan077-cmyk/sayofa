@@ -682,14 +682,19 @@ class AgentService : AccessibilityService(), Voice.Listener {
         @Volatile var onStateChanged: (() -> Unit)? = null
         @Volatile var lastFault: SessionFault? = null
 
+        /** When the fault was recorded, so an old one is not reported as if it just happened. */
+        @Volatile var lastFaultAt: Long = 0L
+
         fun recordFault(provider: String, message: String) {
             lastFault = SessionFault.classify(provider, message)
+            lastFaultAt = System.currentTimeMillis()
             onStateChanged?.invoke()
         }
 
         fun clearFault() {
             if (lastFault != null) {
                 lastFault = null
+                lastFaultAt = 0L
                 onStateChanged?.invoke()
             }
         }

@@ -59,7 +59,12 @@ object LivePrompt {
         quietAfterActions: Boolean,
         languageMode: String,
         yoloMode: Boolean = false,
-    ): String = ModelPrompts.systemPrompt(profile, languageMode, quietAfterActions, yoloMode)
+    ): String {
+        val base = ModelPrompts.systemPrompt(profile, languageMode, quietAfterActions, yoloMode)
+        // The same memory the turn-based prompt gets: the live session must not forget the user between runs.
+        val memory = MemoryBrief.forPrompt()
+        return if (memory.isEmpty()) base else base + "\n\n" + memory
+    }
 
     const val READ_SCREEN_DESC = ModelPrompts.READ_SCREEN_DESC
     const val LIST_APPS_DESC = ModelPrompts.LIST_APPS_DESC

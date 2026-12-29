@@ -27,6 +27,11 @@ object Facts {
     private val lock = Any()
     private var loaded = false
 
+    /** One writer thread: a fact can be saved from the agent's thread and must not wait for the disk. */
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "sayofa-facts-writer").apply { isDaemon = true }
+    }
+
     fun load(ctx: Context) {
         synchronized(lock) {
             if (loaded) return
@@ -80,13 +85,12 @@ object Facts {
     }
 
     private fun persist(app: Context) {
-        runCatching {
-            File(app.filesDir, FILE).writeText(
-                JSONArray().apply {
-                    items.forEach { put(JSONObject().put("t", it.text).put("at", it.at).put("s", it.source)) }
-                }.toString(),
-            )
-        }
+        val encoded = runCatching {
+            JSONArray().apply {
+                items.forEach { put(JSONObject().put("t", it.text).put("at", it.at).put("s", it.source)) }
+            }.toString()
+        }.getOrNull() ?: return
+        runCatching { writer.execute { runCatching { File(app.filesDir, FILE).writeText(encoded) } } }
     }
 }
 

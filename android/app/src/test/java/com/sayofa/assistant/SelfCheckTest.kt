@@ -45,6 +45,7 @@ class SelfCheckTest {
         val d = SelfCheck.diagnose("", null, Access.State.ON, true)
         assertEquals("healthy", d.id)
         assertEquals("", d.note)
-        assertEquals(Diagnosis.Repair.TRIM_STORES, d.repair)
+        // Hands off when nothing is wrong: a healthy start must not delete saved crash reports.
+        assertEquals(Diagnosis.Repair.NONE, d.repair)
     }
 }
