@@ -680,6 +680,7 @@ class MainActivity : Activity() {
     private fun submitRequest(svc: AgentService, text: String) {
         if (!svc.sessionOn) {
             pendingRequest = text
+            pendingAt = System.currentTimeMillis()
             launchSessionWithOptionalProjection(svc, false)
         } else {
             moveTaskToBack(true)
@@ -688,9 +689,8 @@ class MainActivity : Activity() {
     }
 
     private fun deliverPending(svc: AgentService) {
-        val text = pendingRequest ?: return
-        pendingRequest = null
-        if (svc.sessionOn) svc.agent.handle(text)
+        if (!svc.sessionOn) return
+        takePending()?.let { svc.agent.handle(it) }
     }
 
     /** Asks for the whole screen only. With one shared app, Sayofa would see nothing in other apps. */
@@ -708,8 +708,7 @@ class MainActivity : Activity() {
             !svc.projectionStream.isActive && svc.pendingProjectionIntent == null
         if (wantProjection) {
             val mgr = getSystemService(android.media.projection.MediaProjectionManager::class.java)
-            val request = pendingRequest
-            pendingRequest = null
+            val request = takePending()
             if (!shareRequest.begin(prefs.provider, wantVoice, request)) return
             if (mgr == null || runCatching {
                     startActivityForResult(wholeScreenRequest(mgr), REQ_MEDIA_PROJECTION)
@@ -736,6 +735,7 @@ class MainActivity : Activity() {
                 return
             }
             pendingRequest = request.text
+            pendingAt = System.currentTimeMillis()
             svc.startSession(listenNow = request.voice && prefs.micMode != "type", projectionIntent = data)
             moveTaskToBack(true)
             deliverPending(svc)
@@ -2706,6 +2706,21 @@ class MainActivity : Activity() {
         /** A task typed in the chat while the session still has to start; delivered once it is up. */
         @Volatile
         internal var pendingRequest: String? = null
+
+        /** When the pending task was typed. A task older than [PENDING_MAX_MS] is dropped, never fired late. */
+        @Volatile
+        internal var pendingAt: Long = 0L
+        const val PENDING_MAX_MS = 10 * 60_000L
+
+        /** Takes the pending task if it is still fresh, and clears it either way. */
+        internal fun takePending(now: Long = System.currentTimeMillis()): String? {
+            val text = pendingRequest
+            val typedAt = pendingAt
+            pendingRequest = null
+            pendingAt = 0L
+            if (text.isNullOrBlank()) return null
+            return if (typedAt > 0L && now - typedAt > PENDING_MAX_MS) null else text
+        }
 
         const val REQ_MIC_AND_START = 101
         const val REQ_SETUP_MIC = 102

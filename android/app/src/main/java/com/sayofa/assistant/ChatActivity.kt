@@ -32,6 +32,11 @@ class ChatActivity : Activity() {
     private var rendered = -1
     private var visible = false
 
+    private companion object {
+        /** How many of the newest lines are drawn when the chat opens. */
+        const val RENDER_TAIL = 80
+    }
+
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Float) = (v * density).toInt()
 
@@ -121,12 +126,9 @@ class ChatActivity : Activity() {
         // No session yet: queue the task, start the session, and hand it over as soon as it is up.
         // If the session needs the screen-sharing permission, MainActivity opens and delivers it.
         MainActivity.pendingRequest = text
+        MainActivity.pendingAt = System.currentTimeMillis()
         svc.startSession(listenNow = false)
-        if (svc.sessionOn) {
-            val pending = MainActivity.pendingRequest
-            MainActivity.pendingRequest = null
-            pending?.let { svc.agent.handle(it) }
-        }
+        if (svc.sessionOn) MainActivity.takePending()?.let { svc.agent.handle(it) }
     }
 
     // ---- drawing ---------------------------------------------------------------------------
@@ -139,7 +141,8 @@ class ChatActivity : Activity() {
             rendered = 0
             return
         }
-        for (entry in entries) addEntry(entry)
+        // A long thread opens on its tail: 400 rich replies would make the screen take a second to draw.
+        for (entry in entries.takeLast(RENDER_TAIL)) addEntry(entry)
         rendered = entries.size
         scrollDown()
     }

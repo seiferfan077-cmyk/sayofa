@@ -161,7 +161,10 @@ object SelfCheck {
         when (diagnosis.repair) {
             Diagnosis.Repair.CLEAR_FAULT -> AgentService.clearFault()
             Diagnosis.Repair.REARM_WAKE -> {
-                AgentService.instance?.armWakeIfEnabled()
+                // The listener lives on the service's main thread; re-arming it from a worker would race it.
+                AgentService.instance?.let { svc ->
+                    android.os.Handler(svc.mainLooper).post { runCatching { svc.armWakeIfEnabled() } }
+                }
                 AgentService.clearFault()
             }
             Diagnosis.Repair.TRIM_STORES -> {

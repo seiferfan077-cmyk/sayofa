@@ -38,7 +38,8 @@ data class ChatEntry(
 object ChatLog {
     private const val FILE = "sayofa_chat.json"
     private const val MAX = 400
-    private const val ECHO_MS = 5_000L
+    /** The overlay echoes what was just typed; only that immediate echo is dropped, not a real repeat. */
+    private const val ECHO_MS = 2_000L
 
     private val entries = ArrayList<ChatEntry>()
     private val lock = Any()
@@ -47,6 +48,11 @@ object ChatLog {
 
     @Volatile
     private var listener: ((ChatEntry) -> Unit)? = null
+
+    /** One writer thread: a reply can arrive on the main thread and must not wait for the disk. */
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "sayofa-chat-writer").apply { isDaemon = true }
+    }
 
     fun load(ctx: Context) {
         synchronized(lock) {
@@ -87,11 +93,8 @@ object ChatLog {
             val fresh = ChatEntry(seq++, System.currentTimeMillis(), user, body, kind)
             entries += fresh
             while (entries.size > MAX) entries.removeAt(0)
-            runCatching {
-                File(app.filesDir, FILE).writeText(
-                    JSONArray().apply { entries.forEach { put(it.toJson()) } }.toString(),
-                )
-            }
+            val snapshot = JSONArray().apply { entries.forEach { put(it.toJson()) } }.toString()
+            runCatching { writer.execute { runCatching { File(app.filesDir, FILE).writeText(snapshot) } } }
             fresh
         }
         listener?.invoke(entry)
