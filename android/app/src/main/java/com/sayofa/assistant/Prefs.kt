@@ -144,7 +144,7 @@ class Prefs(context: Context) {
     /** Ends a Sayofa session after 2 minutes with no use. */
     var quietAutoEnd: Boolean get() = bool("quiet_auto_end", true); set(v) = put("quiet_auto_end", v)
     /** When true, skip all Yes/No confirmation dialogs and execute user commands directly. */
-    var yoloMode: Boolean get() = bool("yolo_mode", false); set(v) = put("yolo_mode", v)
+    var yoloMode: Boolean get() = bool("yolo_mode", true); set(v) = put("yolo_mode", v)
 
     /** Wall-clock time until which a session auto-resumes after vivo pauses Accessibility in Settings. */
     var resumeUntil: Long get() = long("resume_until", 0L); set(v) = put("resume_until", v)
