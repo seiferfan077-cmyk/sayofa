@@ -40,11 +40,14 @@ import android.view.HapticFeedbackConstants
 import android.view.WindowInsets
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import com.sayofa.assistant.dataota.DataOtaBootGuard
+import com.sayofa.assistant.dataota.DataOtaChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Sunlit Sky & Origami Control Hub combining Mobile Dive's airy gradients and glass craft
@@ -56,6 +59,10 @@ class MainActivity : Activity() {
     private lateinit var chatGptAuth: ChatGptAuth
     private lateinit var sayofaAuth: SayofaAuth
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** Why the data channel last refused a bundle, kept so the settings screen can say it. */
+    private var lastDataOtaRefusal: String? = null
+    /** One channel sync per app start is enough; it does not run again on every resume. */
+    private var dataSyncedOnce = false
 
     private lateinit var skyDrawable: DiveSkyDrawable
     private lateinit var heroCloud: SayofaLogoView
@@ -141,6 +148,9 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyLightEdgeToEdge(this)
+        // Reaching a working screen is the confirmation that the last data bundle booted: the boot guard
+        // stops waiting for it here, and anything else means it rolls back to the last good bundle.
+        runCatching { DataOtaBootGuard(applicationContext).confirm() }
         prefs = Prefs(this)
         memory = Memory(this)
         chatGptAuth = ChatGptAuth(prefs)
@@ -774,7 +784,19 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * Reads the signed data channel in the background. It sends nothing about the user: it downloads the
+     * manifest, checks the signature against this app's own certificate, and applies only what matches.
+     */
+    private fun syncDataChannel() {
+        scope.launch {
+            val result = runCatching { withContext(Dispatchers.IO) { DataOtaChannel(applicationContext).sync() } }.getOrNull()
+            if (result is DataOtaChannel.Result.Refused) lastDataOtaRefusal = result.reason
+        }
+    }
+
     override fun onResume() {
+        if (!dataSyncedOnce) { dataSyncedOnce = true; syncDataChannel() }
         super.onResume()
         AgentService.onStateChanged = { runOnUiThread { refresh() } }
         memory.load()
