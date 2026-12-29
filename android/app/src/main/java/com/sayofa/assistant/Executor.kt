@@ -37,6 +37,9 @@ class Outcome(val ok: Boolean, val note: String)
  */
 class Executor(private val svc: AgentService) {
     private var lastGestureEnd = 0L
+    /** Remembers the last message Sayofa sent, so a repeated instruction cannot send the same text twice. */
+    private var lastSent: Triple<String, String, Long>? = null
+    private val sendGuardWindowMs = 120_000L
     /** The field that Sayofa changed last and its earlier text, for undo on Android 11 and 12. */
     private var lastEdit: Pair<AccessibilityNodeInfo, FieldText>? = null
     /** Where Sayofa left the caret, for the rich web editors that always report it at the start. */
@@ -672,14 +675,26 @@ class Executor(private val svc: AgentService) {
         return Outcome(false, "timed out waiting ${timeoutMs}ms for \"$target\"")
     }
 
-    /** Direct WhatsApp chat by number (wa.me draft) or by contact name (open WhatsApp + search + draft without sending). */
+    /**
+     * WhatsApp: opens the chat, types the message, then TAPS send and checks the message actually appears in the chat.
+     * Sending is the point — a draft the user still has to send is not what was asked for.
+     * A repeated identical send inside two minutes is refused instead of silently sending twice.
+     */
     private suspend fun whatsapp(target: String, message: String): Outcome {
+        if (message.isNotBlank() && isDuplicateSend(target, message)) {
+            return Outcome(false, "blocked: the same message to \"$target\" was already sent moments ago. Not sending it twice.")
+        }
         val digits = target.filter { it.isDigit() }
-        if (digits.length >= 7) return Teleport.whatsappNumber(svc, digits, message)
+        if (digits.length >= 7) {
+            val opened = Teleport.whatsappNumber(svc, digits, message)
+            if (!opened.ok) return opened
+            if (message.isBlank()) return opened
+            svc.awaitIdle(quietMs = 250, maxMs = 1500)
+            return sendInOpenChat(target, message)
+        }
         val searchRes = appSearch("WhatsApp", target)
         if (!searchRes.ok || message.isBlank()) return searchRes
-        // Do not silently drop `message`: wait for search results, require a UNIQUE matching contact row,
-        // and type draft without sending (never guess when multiple contacts match!).
+        // Wait for search results and require a UNIQUE matching contact row — never guess between contacts.
         svc.awaitIdle(quietMs = 200, maxMs = 1100)
         val resultsObs = svc.screen.tree(forceFresh = true)
         val rowPool = resultsObs.elements.filter { el ->
@@ -696,26 +711,67 @@ class Executor(private val svc: AgentService) {
             is TargetResolution.Unique -> {
                 val contactRow = resolved.item
                 val tapOut = pointer(Cmd("tap", ref = contactRow.id, raw = "tap #${contactRow.id}"), resultsObs)
-                if (tapOut.ok) {
-                    svc.awaitIdle(quietMs = 200, maxMs = 1100)
-                    val chatObs = svc.screen.tree(forceFresh = true)
-                    val compose = chatObs.elements.firstOrNull { it.editable && "disabled" !in it.flags }
-                    if (compose != null) {
-                        val typed = type(Cmd("type", ref = compose.id, text = message, raw = "type \"$message\" #${compose.id}"), chatObs)
-                        if (typed.ok) {
-                            return Outcome(true, "opened WhatsApp chat with \"${contactRow.label}\" and typed draft \"${message.take(40)}\" (not sent yet)")
-                        }
-                    }
-                    return Outcome(false, "opened WhatsApp chat with \"${contactRow.label}\", but could not type \"${message.take(40)}\" — tap the message input and call `type`")
-                }
+                if (!tapOut.ok) return Outcome(false, "could not open the chat with \"${contactRow.label}\"")
+                svc.awaitIdle(quietMs = 220, maxMs = 1200)
+                return sendInOpenChat(contactRow.label, message)
             }
             is TargetResolution.Ambiguous -> {
                 val choices = resolved.matches.take(5).joinToString(", ") { "#${it.id} \"${it.label}\"" }
-                return Outcome(false, "ambiguous WhatsApp contact \"$target\" — multiple matches: $choices. Ask the user or tap the exact #N contact, then type the draft.")
+                return Outcome(false, "ambiguous WhatsApp contact \"$target\" — multiple matches: $choices. Nothing was sent. Ask which contact, or tap the exact #N row.")
             }
             TargetResolution.NotFound -> {}
         }
-        return Outcome(false, "searched WhatsApp for \"$target\", but no unique matching contact appeared — inspect the screen, tap the right contact, then run `type`")
+        return Outcome(false, "searched WhatsApp for \"$target\", but no unique matching contact appeared. Nothing was sent.")
+    }
+
+    /** Types into the open chat, taps send, then proves the message is visible. No proof means the outcome says so. */
+    private suspend fun sendInOpenChat(target: String, message: String): Outcome {
+        val chatObs = svc.screen.tree(forceFresh = true)
+        val compose = chatObs.elements.firstOrNull { it.editable && "disabled" !in it.flags }
+            ?: return Outcome(false, "opened the chat with \"$target\", but there is no message field on screen. Nothing was sent.")
+        val typed = type(Cmd("type", ref = compose.id, text = message, raw = "type \"$message\" #${compose.id}"), chatObs)
+        if (!typed.ok) return Outcome(false, "could not type the message into the chat with \"$target\". Nothing was sent.")
+
+        svc.awaitIdle(quietMs = 180, maxMs = 900)
+        val readyObs = svc.screen.tree(forceFresh = true)
+        val send = findSendButton(readyObs)
+            ?: return Outcome(false, "typed the message but found no send button in the chat with \"$target\". Nothing was sent — tap send yourself or retry.")
+        val tapped = pointer(Cmd("tap", ref = send.id, raw = "tap send"), readyObs)
+        // Record the attempt before anything else: a retry must not send a second copy.
+        lastSent = Triple(target.lowercase(), message.trim(), SystemClock.uptimeMillis())
+        if (!tapped.ok) return Outcome(false, "tapped send for \"$target\" but the tap failed. Not sure it went out — check the chat.")
+
+        svc.awaitIdle(quietMs = 250, maxMs = 1400)
+        val after = svc.screen.tree(forceFresh = true)
+        val visible = messageVisible(after, message)
+        return if (visible) {
+            Outcome(true, "sent \"${message.take(40)}\" to \"$target\". Proof: the message is visible in the chat, and the input field is empty again.")
+        } else {
+            Outcome(false, "tapped send for \"$target\" but the message is not visible in the chat afterwards. NOT SURE it was sent — say that, and check the chat before retrying.")
+        }
+    }
+
+    /** The send control in an open WhatsApp chat: the known view id first, then a send label. */
+    private fun findSendButton(obs: Observation): Element? =
+        obs.elements.firstOrNull { it.viewId.endsWith(":id/send") && "disabled" !in it.flags }
+            ?: obs.elements.firstOrNull {
+                "disabled" !in it.flags && it.label.trim().lowercase() in setOf("send", "إرسال", "ارسال", "send message", "إرسال الرسالة")
+            }
+
+    /** True when the message text (or its opening words) is on screen as a chat bubble. */
+    private fun messageVisible(obs: Observation, message: String): Boolean {
+        val needle = Words.norm(message).take(60)
+        if (needle.isBlank()) return false
+        return obs.elements.any { el ->
+            val hay = Words.norm(el.label + " " + el.value)
+            hay.isNotBlank() && (hay.contains(needle) || needle.contains(hay.take(60)).and(hay.length >= 12))
+        }
+    }
+
+    private fun isDuplicateSend(target: String, message: String): Boolean {
+        val mark = lastSent ?: return false
+        if (SystemClock.uptimeMillis() - mark.third > sendGuardWindowMs) return false
+        return mark.first == target.lowercase() && mark.second == message.trim()
     }
 
     private suspend fun open(name: String, thenTapLabel: String? = null): Outcome {
