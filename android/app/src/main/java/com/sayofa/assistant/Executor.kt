@@ -733,10 +733,20 @@ class Executor(private val svc: AgentService) {
         if (!typed.ok) return Outcome(false, "could not type the message into the chat with \"$target\". Nothing was sent.")
 
         svc.awaitIdle(quietMs = 180, maxMs = 900)
-        val readyObs = svc.screen.tree(forceFresh = true)
-        val send = findSendButton(readyObs)
+        // WhatsApp draws its send button a moment after the text lands, and every WhatsApp build names it a little
+        // differently, so look for it a few times instead of giving up on the first frame.
+        var readyObs = svc.screen.tree(forceFresh = true)
+        var send = findSendButton(readyObs)
+        var attempt = 0
+        while (send == null && attempt < 8) {
+            attempt++
+            delay(200)
+            readyObs = svc.screen.tree(forceFresh = true)
+            send = findSendButton(readyObs)
+        }
+        val sendButton = send
             ?: return Outcome(false, "typed the message but found no send button in the chat with \"$target\". Nothing was sent — tap send yourself or retry.")
-        val tapped = pointer(Cmd("tap", ref = send.id, raw = "tap send"), readyObs)
+        val tapped = pointer(Cmd("tap", ref = sendButton.id, raw = "tap send"), readyObs)
         // Record the attempt before anything else: a retry must not send a second copy.
         lastSent = Triple(target.lowercase(), message.trim(), SystemClock.uptimeMillis())
         if (!tapped.ok) return Outcome(false, "tapped send for \"$target\" but the tap failed. Not sure it went out — check the chat.")
@@ -751,12 +761,38 @@ class Executor(private val svc: AgentService) {
         }
     }
 
-    /** The send control in an open WhatsApp chat: the known view id first, then a send label. */
-    private fun findSendButton(obs: Observation): Element? =
-        obs.elements.firstOrNull { it.viewId.endsWith(":id/send") && "disabled" !in it.flags }
-            ?: obs.elements.firstOrNull {
-                "disabled" !in it.flags && it.label.trim().lowercase() in setOf("send", "إرسال", "ارسال", "send message", "إرسال الرسالة")
-            }
+    /** View ids used for the send control across WhatsApp, WhatsApp Business and the dual-app builds. */
+    private val sendIdHints = listOf(
+        ":id/send", "/send", "send_button", "sendbtn", "send_btn", "input_send",
+        "send_message", "sendmessage", "emoji_and_send", "sendbutton",
+    )
+
+    /** Every wording WhatsApp ships for the send control, in the languages it ships them. */
+    private val sendLabels = setOf(
+        "send", "إرسال", "ارسال", "إرسال الرسالة", "ارسال الرسالة", "إرسال رسالة",
+        "send message", "زر الإرسال", "send now", "send voice message",
+    )
+
+    /**
+     * The send control in an open chat, found in three widening passes:
+     * the known view ids, then an exact send label (text or content description), then any send-ish control
+     * in the lower half of the screen nearest the corner where chat apps put it.
+     */
+    private fun findSendButton(obs: Observation): Element? {
+        val usable = obs.elements.filter { "disabled" !in it.flags }
+        usable.firstOrNull { el -> sendIdHints.any { el.viewId.lowercase().contains(it) } }?.let { return it }
+        usable.firstOrNull { sendLabels.contains(it.label.trim().lowercase()) }?.let { return it }
+        val loose = usable.filter { el ->
+            val label = el.label.lowercase()
+            (label.contains("send") || label.contains("إرسال") || label.contains("ارسال")) &&
+                el.bounds.centerY() > obs.height * 0.5f
+        }
+        return loose.minByOrNull { el ->
+            val dx = (obs.width - el.bounds.centerX()).toLong()
+            val dy = (obs.height - el.bounds.centerY()).toLong()
+            dx * dx + dy * dy
+        }
+    }
 
     /** True when the message text (or its opening words) is on screen as a chat bubble. */
     private fun messageVisible(obs: Observation, message: String): Boolean {
