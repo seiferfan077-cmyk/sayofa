@@ -51,7 +51,7 @@
     <string name="setup_block_again">Still restricted? Remove the restriction again</string>
     <string name="setup_picture_note">Your phone may look a little different.</string>
     <string name="update_title">Sayofa %1$s is ready</string>
-    <string name="update_desc">Tap Update, open the downloaded file and tap Update again. Your settings stay.</string>
+    <string name="update_desc">Tap Update. Sayofa downloads it, checks the published fingerprint, and only then opens the installer. Your settings stay.</string>
     <string name="update_button">Update</string>
     <string name="update_none">You have the newest version.</string>
     <string name="update_no_answer">Can\'t check now. Try again later.</string>
@@ -477,4 +477,8 @@
     <string name="keepalive_state_unknown">cannot tell</string>
     <string name="keepalive_why">If either is missing, Sayofa stops listening a while after the screen turns off.</string>
     <string name="keepalive_open">Open</string>
+    <string name="update_downloading">Downloading the update…</string>
+    <string name="update_failed">The download did not finish. Try again.</string>
+    <string name="update_no_checksum">This release has no published fingerprint, so it was not installed.</string>
+    <string name="update_bad_checksum">The downloaded file did not match the published fingerprint. It was deleted and nothing was installed.</string>
 </resources>

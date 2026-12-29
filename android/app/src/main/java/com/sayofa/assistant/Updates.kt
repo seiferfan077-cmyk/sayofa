@@ -3,12 +3,23 @@ package com.sayofa.assistant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
+import java.security.MessageDigest
 
-/** Finds out if GitHub has a newer APK. It sends nothing about the user or the phone. */
+/**
+ * Finds out if a newer APK was published. It sends nothing about the user or the phone.
+ *
+ * The release channel is this app's own repository. The old channel also carries the 2.8.x builds of a
+ * different app, and `releases/latest` answers with the newest one by date, so it cannot be shared.
+ */
 object Updates {
-    const val APK_URL = "https://github.com/seiferfan077-cmyk/sayofa-updates/releases/latest/download/Sayofa.apk"
+    const val REPO = "seiferfan077-cmyk/sayofa-assistant-updates"
+    const val APK_URL = "https://github.com/$REPO/releases/latest/download/Sayofa.apk"
+
+    /** The checksum published beside the APK. Every release carries it, and the app refuses an APK that does not match. */
+    const val SHA_URL = "$APK_URL.sha256"
+
     const val CHECK_EVERY_MS = 12 * 60 * 60_000L
-    private const val LATEST_URL = "https://github.com/seiferfan077-cmyk/sayofa-updates/releases/latest"
+    private const val LATEST_URL = "https://github.com/$REPO/releases/latest"
 
     /** The newest version, such as "1.0.5", or null without an answer. GitHub redirects this address to the newest tag. */
     suspend fun latest(): String? = withContext(Dispatchers.IO) {
@@ -27,5 +38,26 @@ object Updates {
             if (diff != 0) return diff > 0
         }
         return false
+    }
+
+    /**
+     * The checksum from the published `Sayofa.apk.sha256` file, in lower case, or null when the file does not
+     * hold one. `sha256sum` writes "<hash>  Sayofa.apk", and a bare hash is accepted too.
+     */
+    fun shaIn(text: String?): String? {
+        val line = text?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() } ?: return null
+        val token = line.split(Regex("\\s+")).firstOrNull()?.lowercase() ?: return null
+        return if (token.length == 64 && token.all { it in "0123456789abcdef" }) token else null
+    }
+
+    /** The sha256 of these bytes, in lower case hex. */
+    fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** True only when both are the same real 64-character checksum. An empty or missing checksum never matches. */
+    fun matches(expected: String?, actual: String?): Boolean {
+        val a = expected?.trim()?.lowercase()
+        val b = actual?.trim()?.lowercase()
+        return a != null && b != null && a.length == 64 && a == b
     }
 }

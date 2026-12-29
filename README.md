@@ -1,148 +1,62 @@
-<div align="center">
-  <img src="docs/assets/sayofa-banner.png" alt="Sayofa: free, open-source Sayofa for Android and iOS" width="100%" />
-  <h3>Say it or type it. Sayofa does it on your phone.</h3>
-  <p>
-    <a href="https://github.com/seiferfan077-cmyk/sayofa-updates/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK for Android" /></a>
-    <a href="https://testflight.apple.com/join/A5Wsd5dq"><img src="https://img.shields.io/badge/iPhone-Join%20TestFlight-007AFF?style=for-the-badge&logo=apple&logoColor=white" alt="Join the TestFlight beta for iPhone" /></a>
-    <a href="https://omartamimi.com/tools/sayofa/?lang=en"><img src="https://img.shields.io/badge/Install%20guide-Step%20by%20step-F59E0B?style=for-the-badge" alt="Read the install guide" /></a>
-  </p>
-  <p>
-    <img src="https://img.shields.io/github/v/release/Sayofa/sayofa?style=flat-square&label=Android%20release&color=3DDC84" alt="Latest Android release" />
-    <img src="https://img.shields.io/badge/Android-11%20or%20later-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 11 or later" />
-    <img src="https://img.shields.io/badge/iOS-27%20or%20later-007AFF?style=flat-square&logo=apple&logoColor=white" alt="iOS 27 or later" />
-    <a href="https://github.com/seiferfan077-cmyk/sayofa/actions/workflows/build-apk.yml"><img src="https://img.shields.io/github/actions/workflow/status/Sayofa/sayofa/build-apk.yml?branch=main&label=Android%20build&style=flat-square" alt="Android build status" /></a>
-  </p>
-</div>
+# سيوفة
 
-<table>
-  <tr>
-    <td width="300" align="center"><img src="docs/assets/demo-android.gif" alt="Sayofa opens Settings on an Android phone, finds Dark theme and turns it on" width="280" /></td>
-    <td>
-      <h3>&ldquo;Open Settings and turn on Dark theme&rdquo;</h3>
-      <p>Sayofa looks at the screen, taps, types and checks the result. You watch the paper plane do it and can stop it at any time.</p>
-      <ul>
-        <li><b>Works in your apps.</b> It uses the same buttons you do.</li>
-        <li><b>Voice or text.</b> Talk hands-free, or choose Type Only and skip the microphone.</li>
-        <li><b>Your choice of AI.</b> Sayofa, Gemini, ChatGPT, OpenAI Realtime, DeepSeek, OpenRouter or Claude.</li>
-        <li><b>You can start free</b> with a <a href="https://omartamimi.com/tools/sayofa/?lang=en#free">Gemini API key</a>.</li>
-      </ul>
-      <p><sub>Real recording at normal speed: Android 14 emulator, DeepSeek Flash, typed request.</sub></p>
-    </td>
-  </tr>
-</table>
+مساعد صوتي على الأندرويد: تقول له اللي عايزه، أو تكتبه، وهو يعمله على الموبايل. بيشوف الشاشة، ويدوس، ويكتب، ويتأكد من النتيجة.
 
-<img src="docs/assets/screenshots.webp" alt="Four Sayofa screens: the iPhone home screen, the list of 8 AI options, a tap on the Dark theme switch, and the question before it deletes an alarm" width="100%" />
+- **بيشتغل جوّه تطبيقاتك.** بيستخدم نفس الأزرار اللي بتستخدمها.
+- **بالصوت أو بالكتابة.** كلّم وهو شغال في إيدك، أو اختار الكتابة بس من غير ميكروفون.
+- **بتختار الذكاء اللي تحبه.** Gemini Live، OpenAI Realtime، OpenRouter، ChatGPT، DeepSeek، Gemini Flash، أو جسر Claude المحلي.
+- **كلمة السر كلمة واحدة:** «يا سيوفة» تصحّيه.
 
-## Highlights
+## التنزيل
 
-- **Live voice and screen.** The Live options hear you and see your screen at the same time. Sayofa waits for each screen to settle before the next tap.
-- **Instant commands.** *"Stop"*, *"wait"*, *"continue"*, *"be quiet"*, *"close this app"* and more run on the phone, without an AI call.
-- **Talk over a video.** On Android 13 and later, echo cancellation lets Sayofa hear you while YouTube plays.
-- **18+ voice languages.** Pick one, use Auto-detect, or add your own BCP-47 code. The app itself is in English and Arabic.
-- **Asks before sensitive steps.** When Sayofa asks for confirmation, silence means no. Detection depends on the AI and on what the screen shows, so watch sensitive tasks and stop before you enter private details.
+نزّل آخر نسخة من صفحة الإصدارات:
 
-The app is open source. Your AI provider may charge for access. [Test and measure phone control](docs/phone-control-checks.md)
+<https://github.com/seiferfan077-cmyk/sayofa-assistant-updates/releases/latest>
 
----
+الملف اسمه `Sayofa.apk`، وجنبه `Sayofa.apk.sha256`. افتح الإصدار، ونزّل الـ APK، ووافق على التثبيت. التطبيق مش من Google Play، فالمتصفح ممكن يحذّرك، اختار إنك تحتفظ بالملف.
 
-## Supported AI Providers
+التطبيق نفسه بيقدر ينزّل التحديث من جوّه: بينزّل الملف، ويتأكد من بصمة `sha256` اللي منشورة مع الإصدار، ولو مش مطابقة بيمسحه ومش بيثبّت حاجة.
 
-| Provider | Mode | Highlights | Auth |
-|---|---|---|---|
-| **Sayofa** | Live screen, voice or typed requests | Experimental OpenAI integration, separate from the ChatGPT planner | Eligible account with Sayofa access |
-| **Gemini Live** | Full-duplex voice + vision | Real-time `BidiGenerateContent` WebSocket, live screen frames, silent-action mode, session resumption | Free / paid Gemini API key |
-| **OpenAI Realtime** | Full-duplex voice + vision | `gpt-realtime` WebSocket GA protocol, Whisper transcription locked to your language, live tool calls | OpenAI API key |
-| **OpenRouter** | Streaming multimodal turns | Searchable live model picker (100+ vision models, pricing tags, latency-sorted routing, backup model failover) | OpenRouter API key |
-| **ChatGPT** | Streaming multimodal turns | Official OpenAI SIWC PKCE OAuth (`Responses API`) with live model & reasoning pickers | Your ChatGPT subscription |
-| **DeepSeek** | Fast streaming turns | Line-by-line execution with prompt-cache-friendly layout & adaptive thinking | DeepSeek API key |
-| **Gemini Flash** | Streaming multimodal turns | Fast vision + OCR planning with adaptive thinking | Gemini API key |
-| **Claude Code** | Local streaming bridge | Runs your local `claude` CLI over `127.0.0.1:8765` (Termux or USB `adb reverse`) | Your Claude Pro/Max login |
+## الإصدارات والتحديثات
 
----
+قناة التحديثات مخصوصة للتطبيق ده لوحده:
 
-## Android vs iOS Engine
+<https://github.com/seiferfan077-cmyk/sayofa-assistant-updates>
 
-| Capability | Android (`android/`) | iOS (`ios/`) |
-|---|---|---|
-| **Screen Vision** | Accessibility tree + API 34+ screenshots + Set-of-Marks (`#N`) + split-screen awareness | On-device screen capture + Apple Vision OCR + Set-of-Marks (`#N`) |
-| **Touch & Typing** | `AccessibilityService` + `AccessibilityInputConnection` | Embedded loopback `NEPacketTunnelProvider` + Rust `idevice` HID & Unicode paste |
-| **Voice & Echo Defense** | Android 13+ hardware AEC pipe + self-echo filter + Silero VAD + offline *"Hey Jarvis"* | Full-duplex Live AEC/NS + Apple `SFSpeechRecognizer` + Gemini STT |
-| **App Launching** | PackageManager & Android Intents + split-screen launch + cross-script matching | Direct `AppService` launch + `InstProxyShim` full installed-app discovery |
-| **Triggers & Overlay** | Floating orb, Volume-Down PTT, Quick Settings Tile, Widget, Default Assistant | Dynamic Island & Lock Screen Live Activity, Control Center widget, Action Button & Siri `AppIntents` |
+كل إصدار لازم يكون فيه ملفين: `Sayofa.apk` و`Sayofa.apk.sha256`. التطبيق بيقرأ `releases/latest` من القناة دي، وبيتحقق من البصمة قبل أي تثبيت.
 
----
+## البناء
 
-## Quick Start
+المشروع في مجلد `android/`. محتاج JDK 21 و Android SDK.
 
-### Android (Android 11–16 / API 30–36)
-
-#### Option A: Download Prebuilt APK
-1. Open **[Latest Release](https://github.com/seiferfan077-cmyk/sayofa-updates/releases/latest)** on your Android phone and install `Sayofa.apk`.
-2. Enable phone control, test one tap, then connect an assistant. Choose Type Only to skip microphone access.
-
-#### Option B: Build from Source
 ```bash
 cd android
-./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest
+./gradlew assembleRelease
 ```
 
-#### Where to find Sayofa in Android Accessibility Settings
-The menu name depends on your phone brand:
+المخرج: `android/app/build/outputs/apk/release/app-release.apk`.
 
-| Phone Brand | Where Sayofa is listed in **Settings → Accessibility** |
-|---|---|
-| **Samsung** | **Installed apps** |
-| **Xiaomi, Redmi, POCO** | **Downloaded apps** |
-| **OnePlus, Oppo, Realme** | **Downloaded apps** or **Installed services** |
-| **Pixel, Motorola, Nothing** | **Downloaded apps** |
-| **Vivo, iQOO** | **Installed services** |
+للتوقيع، حط متغيرات البيئة دي قبل `assembleRelease`:
 
-> **Switch greyed out or "Restricted setting" (Android 13+)?**
-> 1. Open **Settings → Apps → Sayofa**.
-> 2. Tap the **⋮** menu (top right) → **Allow restricted settings** and confirm with your PIN/fingerprint.
-> 3. Return to **Accessibility** and turn **Sayofa Controls** ON.
-
-### iPhone (iOS 27+)
-
-Install Sayofa from the [public TestFlight beta](https://testflight.apple.com/join/A5Wsd5dq). It needs iOS 27 or later. Pair on a trusted Wi-Fi network and check the target before connecting an assistant. The local VPN can interrupt another VPN. Review the Developer Mode and download prompts.
-
-#### Build from source with Xcode 27
-
-```bash
-# 1. Configure your personal Bundle ID and Apple Developer Team ID (gitignored)
-cp ios/Config/Local.xcconfig.example ios/Config/Local.xcconfig
-
-# 2. Bootstrap & build native Rust runtime, generate Xcode project, and install to connected iPhone
-bash tools/ios-build.sh
+```
+SIGNING_KEYSTORE_PATH=/path/to/release.jks
+SIGNING_STORE_PASSWORD=...
+SIGNING_KEY_ALIAS=...
+SIGNING_KEY_PASSWORD=...
 ```
 
-1. On your iPhone, enable **Settings → Privacy & Security → Developer Mode**.
-2. Open **Sayofa → Pair** once (starts the local loopback tunnel and pairs on-device). After first-time pairing, unplug your Mac — Sayofa runs standalone on your iPhone.
+من غيرهم، الـ APK بيطلع موقّع بمفتاح الـ debug، وده مش صالح للتوزيع.
 
-See [ios/README.md](ios/README.md) for detailed iOS build options and [docs/termux.md](docs/termux.md) for running the Claude bridge on-device.
+## الصلاحيات
 
----
+- الميكروفون: عشان كلمة «يا سيوفة» والأوامر الصوتية.
+- تسجيل الشاشة: عشان يشوف الشاشة وينفّذ. بيبدأ بس لما تشغّله، وبيقف لما توقف الجلسة.
+- خدمة في المقدمة وإشعار: عشان يفضل شغال والشاشة مقفولة.
+- استثناء من تحسين البطارية (اختياري): عشان النظام ما يقفلوش.
 
-## Security & Privacy
+## ملاحظات
 
-- **Encrypted Local Secrets:** API keys and OAuth tokens are stored strictly on-device in **Android Keystore (AES-GCM)** and **iOS Keychain**. Local config files (`android/local.properties`, `ios/Config/Local.xcconfig`) are gitignored and never checked in.
-- **Screen sharing.** AI services may receive visible notifications, screen content, requests and shared audio. Review the selected assistant, bridge and optional backups before starting. End the session before opening private content.
-- **No Unwanted Cloud Audio:** Smart PTT keeps the microphone off at rest; *"Hey Jarvis"* wake word detection and Silero VAD run locally on-device.
-- **Local-Only Bridge:** `bridge/claude-bridge.mjs` binds exclusively to `127.0.0.1`, disables Claude CLI tools/MCP, and strips API billing environment variables.
-
----
-
-## Repository Structure
-
-```text
-sayofa/
-├── .github/   # GitHub Actions CI & signed APK Release workflow
-├── android/   # Kotlin Android app (AccessibilityService, AEC, Split-Screen, Vision/SoM, 8 AI options)
-├── ios/       # Swift 6 iOS app, Live Activity widget, loopback tunnel & Rust idevice FFI
-├── bridge/    # Optional localhost bridge for your own Claude Code CLI login
-├── docs/      # Parity matrix, Termux guide & brand assets
-└── tools/     # Android (dev.sh) and iOS (ios-build.sh, iphone.sh) developer CLI scripts
-```
-
-See [NOTICE.md](NOTICE.md) for attributions and bundled open-source models.
+- متاح لأندرويد 11 وأحدث، وفيه نسخة 32-بت (`armeabi-v7a`).
+- التطبيق مفتوح المصدر. مزوّد الذكاء الاصطناعي اللي تختاره ممكن يحسب فلوس على استخدامك.
+- الكود مبني على مشروع مفتوح المصدر، والتفاصيل في [NOTICE.md](NOTICE.md).

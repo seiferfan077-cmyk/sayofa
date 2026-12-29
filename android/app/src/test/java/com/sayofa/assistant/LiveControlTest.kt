@@ -46,11 +46,11 @@ class LiveControlTest {
     }
 
     @Test fun targetResolverFlagsAmbiguousContactsAndPicksUnique() {
-        val contacts = listOf("Ahmad Ali", "Ahmad Hasan", "Omar Tamimi")
+        val contacts = listOf("Ahmad Ali", "Ahmad Hasan", "Sami Nabil")
         val amb = TargetResolver.resolve("Ahmad", contacts, { it })
         assertTrue(amb is TargetResolution.Ambiguous && amb.matches.size == 2)
-        val uniq = TargetResolver.resolve("Omar", contacts, { it })
-        assertTrue(uniq is TargetResolution.Unique && uniq.item == "Omar Tamimi")
+        val uniq = TargetResolver.resolve("Sami", contacts, { it })
+        assertTrue(uniq is TargetResolution.Unique && uniq.item == "Sami Nabil")
     }
 
     @Test fun liveQuestionDetectorAndExecutionHealthGate() {

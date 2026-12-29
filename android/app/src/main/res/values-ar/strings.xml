@@ -51,7 +51,7 @@
     <string name="setup_block_again">ما زال مقيّدًا؟ أزل التقييد مرة أخرى</string>
     <string name="setup_picture_note">قد يختلف شكل هاتفك قليلًا.</string>
     <string name="update_title">سيوفة %1$s جاهز</string>
-    <string name="update_desc">اضغط «تحديث»، ثم افتح الملف بعد تنزيله واضغط «تحديث» مرة أخرى. تبقى إعداداتك.</string>
+    <string name="update_desc">اضغط «تحديث». سيوفة بينزّل التحديث، ويتأكد من بصمة الملف اللي نُشرت، وبعدها بس بيفتح المثبّت. إعداداتك تفضل زي ما هي.</string>
     <string name="update_button">تحديث</string>
     <string name="update_none">لديك أحدث نسخة.</string>
     <string name="update_no_answer">تعذّر التحقق الآن. حاول لاحقًا.</string>
@@ -477,4 +477,8 @@
     <string name="keepalive_state_unknown">مش قادر أتأكد</string>
     <string name="keepalive_why">لو واحد منهم ناقص، سيوفة بيبطّل يسمع بعد شوية من ما الشاشة تنطفئ.</string>
     <string name="keepalive_open">افتح</string>
+    <string name="update_downloading">بنزّل التحديث…</string>
+    <string name="update_failed">التنزيل ما كملش. جرّب تاني.</string>
+    <string name="update_no_checksum">الإصدار ده ما اتنشرش معاه بصمة تحقق، فمش هيتثبّت.</string>
+    <string name="update_bad_checksum">الملف اللي نزل مش مطابق لبصمة التحقق، فاتمسح ومفيش حاجة اتثبّتت.</string>
 </resources>

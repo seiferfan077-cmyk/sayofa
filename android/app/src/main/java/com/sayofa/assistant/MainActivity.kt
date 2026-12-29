@@ -1196,6 +1196,38 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * The app downloads the update itself so it can check the published sha256 before the installer ever sees
+     * the file. A download that does not match is deleted, never installed.
+     */
+    private fun startUpdate() {
+        Toast.makeText(this, getString(R.string.update_downloading), Toast.LENGTH_SHORT).show()
+        scope.launch {
+            when (val result = UpdateInstall.fetch(this@MainActivity)) {
+                is UpdateInstall.Result.Ready -> openInstaller(result.file)
+                UpdateInstall.Result.NoChecksum ->
+                    Toast.makeText(this@MainActivity, getString(R.string.update_no_checksum), Toast.LENGTH_LONG).show()
+                UpdateInstall.Result.BadChecksum ->
+                    Toast.makeText(this@MainActivity, getString(R.string.update_bad_checksum), Toast.LENGTH_LONG).show()
+                UpdateInstall.Result.Failed ->
+                    Toast.makeText(this@MainActivity, getString(R.string.update_failed), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun openInstaller(file: java.io.File) {
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.updates", file)
+        runCatching {
+            startActivity(
+                Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }.onFailure {
+            Toast.makeText(this, getString(R.string.update_failed), Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun renderUpdateCard() {
         updateBox.removeAllViews()
         val latest = prefs.latestVersion
@@ -1209,9 +1241,7 @@ class MainActivity : Activity() {
                 setTextColor(textPrimary); setTypeface(typeface, Typeface.BOLD)
             }, lp(bottom = 4))
             addView(setupDetail(getString(R.string.update_desc)), lp(bottom = 10))
-            addView(pillButton(getString(R.string.update_button), accentBlue) {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK_URL)))
-            })
+            addView(pillButton(getString(R.string.update_button), accentBlue) { startUpdate() })
             addView(setupLink(getString(R.string.btn_not_now)) { prefs.laterVersion = latest; renderUpdateCard() }, lp(top = 6))
         }, lp(bottom = 14))
     }
