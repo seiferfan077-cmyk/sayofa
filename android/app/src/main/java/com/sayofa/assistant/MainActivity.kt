@@ -40,6 +40,7 @@ import android.view.HapticFeedbackConstants
 import android.view.WindowInsets
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import com.sayofa.assistant.dataota.DataOtaApplier
 import com.sayofa.assistant.dataota.DataOtaBootGuard
 import com.sayofa.assistant.dataota.DataOtaChannel
 import kotlinx.coroutines.CoroutineScope
@@ -360,6 +361,8 @@ class MainActivity : Activity() {
             setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
             background = diveGradientPill(d, DivePalette.SKY_START, DivePalette.SKY_DEEP, 999f)
             alpha = 0.4f
+            // The send mark can be replaced from the signed data bundle, so a new icon needs no APK.
+            ChannelImages.sendIcon(this@MainActivity)?.let { setImageBitmap(it) }
             setOnClickListener {
                 val t = quickInput.text.toString().trim()
                 if (t.isEmpty()) return@setOnClickListener
@@ -587,6 +590,8 @@ class MainActivity : Activity() {
 
         settingsPage.addView(advancedBody)
         settingsPage.addView(setupLink(getString(R.string.update_check, BuildConfig.VERSION_NAME)) { checkForUpdate(asked = true) }, lp(top = 14))
+        // What the signed data channel last did, so a bundle that did not arrive can be reported instead of guessed.
+        settingsPage.addView(setupDetail(runCatching { DataOtaApplier(applicationContext).status().summary() }.getOrDefault("")), lp(top = 4))
         root.addView(settingsPage)
 
         pageScroll = ScrollView(this).apply {
@@ -833,7 +838,7 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        val access = AgentService.instance != null
+        val access = Access.usable(this)
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val on = AgentService.instance?.sessionOn == true
 
@@ -2027,7 +2032,7 @@ class MainActivity : Activity() {
     private fun renderPermissions() {
         permList.removeAllViews()
         optionalPermList.removeAllViews()
-        val access = AgentService.instance != null
+        val access = Access.usable(this)
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val battery = isBatteryUnrestricted()
         val assist = getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
