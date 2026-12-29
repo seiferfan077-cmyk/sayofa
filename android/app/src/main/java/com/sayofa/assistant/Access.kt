@@ -62,6 +62,28 @@ object Access {
     /** For the UI: on in the settings, or already connected in this process. */
     fun usable(ctx: Context): Boolean = isEnabled(ctx) || AgentService.instance != null
 
+    /** What the app can honestly say about the service right now. */
+    enum class State {
+        /** Switched on, or already connected: the wake word can run. */
+        ON,
+
+        /**
+         * It was on before and the system no longer lists it. HyperOS and MIUI force-stop accessibility apps
+         * on events such as the ultra battery saver, and a force-stop strips the permission, so the list loses
+         * the service while the settings screen can still show the switch on.
+         */
+        DROPPED,
+
+        /** Never seen on, or switched off by the user. */
+        OFF,
+    }
+
+    fun state(ctx: Context, seenOn: Boolean): State = when {
+        usable(ctx) -> State.ON
+        seenOn -> State.DROPPED
+        else -> State.OFF
+    }
+
     /**
      * One line for the settings screen that says exactly what the system answered, so a phone that reports
      * the switch differently can be seen instead of guessed at.

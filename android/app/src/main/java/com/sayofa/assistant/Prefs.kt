@@ -159,6 +159,9 @@ class Prefs(context: Context) {
     var tapChecked: Boolean get() = bool("tap_checked", false); set(v) = put("tap_checked", v)
     var finishedPractice: Boolean get() = bool("finished_practice", false); set(v) = put("finished_practice", v)
     var screenshotConsent: Boolean get() = bool("screenshot_consent", false); set(v) = put("screenshot_consent", v)
+
+    /** True once the accessibility service was seen switched on, so a later disappearance is a system drop. */
+    var accessSeenOn: Boolean get() = bool("access_seen_on", false); set(v) = put("access_seen_on", v)
     var dismissedShortcutTip: Boolean get() = bool("dismissed_shortcut_tip", false); set(v) = put("dismissed_shortcut_tip", v)
     var dismissedBatteryTip: Boolean get() = bool("dismissed_battery_tip", false); set(v) = put("dismissed_battery_tip", v)
     var updateCheckedAt: Long get() = long("update_checked_at", 0L); set(v) = put("update_checked_at", v)

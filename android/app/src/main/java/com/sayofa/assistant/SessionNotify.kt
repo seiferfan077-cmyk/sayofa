@@ -82,6 +82,34 @@ object SessionNotify {
         runCatching { nm.notify(ID, build(ctx, state, detail)) }
     }
 
+    /**
+     * Posted when the accessibility service disappears without the user asking. It is the only way he learns
+     * about a drop the settings screen still shows as on.
+     */
+    fun serviceDropped(ctx: Context) {
+        val res = Strings.of(ctx, Prefs(ctx))
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        val channel = "service_state"
+        nm.createNotificationChannel(
+            NotificationChannel(channel, res.getString(R.string.notif_channel_session), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setShowBadge(true)
+            },
+        )
+        val open = PendingIntent.getActivity(
+            ctx, 3,
+            Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = Notification.Builder(ctx, channel)
+            .setSmallIcon(R.drawable.sayofa_mark_monochrome)
+            .setContentTitle(res.getString(R.string.notif_service_dropped_title))
+            .setContentText(res.getString(R.string.notif_service_dropped_text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { nm.notify(2, notification) }
+    }
+
     fun cancel(ctx: Context) {
         runCatching { ctx.getSystemService(NotificationManager::class.java)?.cancel(ID) }
     }

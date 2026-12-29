@@ -489,4 +489,8 @@
     <string name="notif_state_recording">بيسجّل</string>
     <string name="notif_state_idle">الجلسة شغالة</string>
     <string name="notif_action_continue">كمّل السماع</string>
+    <string name="setup_access_dropped_title">النظام فصل «تحكم سيوفة»</string>
+    <string name="setup_access_dropped_desc">كانت مفعّلة، والتليفون فصلها لوحده. موبايلات شاومي بتعمل كده بعد توفير البطارية أو بعد تنضيف الذاكرة. افتح إعدادات إمكانية الوصول وشغّل «تحكم سيوفة» تاني. باقي إعداداتك زي ما هي.</string>
+    <string name="notif_service_dropped_title">سيوفة وقفت</string>
+    <string name="notif_service_dropped_text">التليفون فصل «تحكم سيوفة». اضغط تشغّلها تاني.</string>
 </resources>

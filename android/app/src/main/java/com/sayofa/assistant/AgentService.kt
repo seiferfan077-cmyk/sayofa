@@ -304,6 +304,9 @@ class AgentService : AccessibilityService(), Voice.Listener {
 
     override fun onDestroy() {
         instance = null
+        // The service going away while it was on means the system dropped it (HyperOS does this after the
+        // battery saver or a memory clean). Say so once, with a tap that lands on the switch.
+        runCatching { SessionNotify.serviceDropped(this) }
         onStateChanged?.invoke()
         if (BuildConfig.DEBUG) runCatching { unregisterReceiver(debug) }
         if (::agent.isInitialized) {

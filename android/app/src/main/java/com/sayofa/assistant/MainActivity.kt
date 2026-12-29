@@ -839,6 +839,7 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val access = Access.usable(this)
+        if (access) prefs.accessSeenOn = true
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val on = AgentService.instance?.sessionOn == true
 
@@ -1092,10 +1093,23 @@ class MainActivity : Activity() {
             }
             SetupStep.BLOCK -> addBlockStep()
             SetupStep.ACCESS -> {
-                addView(setupDetail(getString(R.string.setup_access_desc) + samsungHint()), lp(bottom = 10))
-                addView(pillButton(getString(R.string.btn_open_accessibility), accentBlue) { openAccessibilitySettings() }, lp(bottom = 12))
-                addGuideAnimation(R.string.setup_access_desc)
-                addView(setupDetail(getString(R.string.setup_picture_note)).apply { textSize = 11.5f })
+                // A service the system dropped is a different problem from one that was never switched on, and
+                // saying so is the difference between a user who can fix it and one who is told to do what he
+                // already did. HyperOS and MIUI force-stop accessibility apps and the permission goes with it.
+                val dropped = Access.state(this@MainActivity, prefs.accessSeenOn) == Access.State.DROPPED
+                if (dropped) {
+                    addView(TextView(this@MainActivity).apply {
+                        text = getString(R.string.setup_access_dropped_title)
+                        textSize = 15f; setTextColor(accentRed); setTypeface(typeface, Typeface.BOLD)
+                    }, lp(bottom = 6))
+                    addView(setupDetail(getString(R.string.setup_access_dropped_desc)), lp(bottom = 10))
+                    addView(pillButton(getString(R.string.btn_open_accessibility), accentBlue) { openAccessibilitySettings() }, lp(bottom = 12))
+                } else {
+                    addView(setupDetail(getString(R.string.setup_access_desc) + samsungHint()), lp(bottom = 10))
+                    addView(pillButton(getString(R.string.btn_open_accessibility), accentBlue) { openAccessibilitySettings() }, lp(bottom = 12))
+                    addGuideAnimation(R.string.setup_access_desc)
+                    addView(setupDetail(getString(R.string.setup_picture_note)).apply { textSize = 11.5f })
+                }
                 if (RestrictedSettings.mayBlock(this@MainActivity)) {
                     addView(setupLink(getString(R.string.setup_block_again)) { prefs.restrictedStage = 0; refresh() }, lp(top = 6))
                 }
@@ -2033,6 +2047,7 @@ class MainActivity : Activity() {
         permList.removeAllViews()
         optionalPermList.removeAllViews()
         val access = Access.usable(this)
+        if (access) prefs.accessSeenOn = true
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val battery = isBatteryUnrestricted()
         val assist = getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true

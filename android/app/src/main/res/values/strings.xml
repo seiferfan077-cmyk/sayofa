@@ -489,4 +489,8 @@
     <string name="notif_state_recording">Recording</string>
     <string name="notif_state_idle">Session on</string>
     <string name="notif_action_continue">Keep listening</string>
+    <string name="setup_access_dropped_title">The system switched Sayofa Controls off</string>
+    <string name="setup_access_dropped_desc">It was on, and the phone turned it off by itself. Xiaomi phones do this after the battery saver or a memory clean. Open the accessibility settings and switch Sayofa Controls on again. Your other settings stay.</string>
+    <string name="notif_service_dropped_title">Sayofa stopped</string>
+    <string name="notif_service_dropped_text">The phone switched Sayofa Controls off. Tap to switch it back on.</string>
 </resources>
