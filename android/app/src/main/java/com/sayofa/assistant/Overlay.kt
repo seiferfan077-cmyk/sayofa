@@ -685,7 +685,8 @@ class Overlay(private val svc: AgentService) {
             if (press) {
                 pressAnim?.cancel()
                 // Grow and settle at the moment of the tap: smooth, no overshoot, no bounce.
-                pressAnim = ValueAnimator.ofFloat(1f, CURSOR_PRESS_SCALE, 1f).apply {
+                val pressScale = ChannelData.number("pointerPressScale") ?: CURSOR_PRESS_SCALE
+                pressAnim = ValueAnimator.ofFloat(1f, pressScale, 1f).apply {
                     duration = 320
                     interpolator = DecelerateInterpolator()
                     addUpdateListener { cursorScale = it.animatedValue as Float; invalidate() }
@@ -813,12 +814,13 @@ class Overlay(private val svc: AgentService) {
                 }
                 if (cursorAlpha > 0f) {
                     val a = (255 * cursorAlpha).toInt()
-                    val radius = dp(CURSOR_RADIUS_DP) * cursorScale
+                    val radius = dp(ChannelData.number("pointerRadiusDp") ?: CURSOR_RADIUS_DP) * cursorScale
+                    val tint = ChannelData.color("pointerColor") ?: 0xFF715E52.toInt()
                     canvas.save()
                     canvas.translate(cx, cy)
-                    glowPaint.alpha = (a * 0.45f).toInt()
+                    glowPaint.alpha = (a * (ChannelData.number("glowStrength") ?: 0.45f)).toInt()
                     canvas.drawCircle(0f, 0f, radius * 2.1f, glowPaint)
-                    fill.color = Color.argb((a * 0.95f).toInt(), 0x71, 0x5E, 0x52)
+                    fill.color = Color.argb((a * 0.95f).toInt(), Color.red(tint), Color.green(tint), Color.blue(tint))
                     canvas.drawCircle(0f, 0f, radius, fill)
                     pointerMark?.let { bmp ->
                         val side = radius * 1.30f
@@ -897,7 +899,7 @@ class Overlay(private val svc: AgentService) {
 
         private fun textOf(st: AgentState, d: String?): String {
             if (st.labelRes == 0) return ""
-            val base = Strings.of(svc, svc.prefs).getString(st.labelRes)
+            val base = ChannelText.get(Strings.of(svc, svc.prefs), st.labelRes)
             if (base.isEmpty()) return ""
             return d?.let { "$base · $it" } ?: base
         }
@@ -993,7 +995,8 @@ class Overlay(private val svc: AgentService) {
             val r = dp(PILL_H) / 2f - dp(5f)
             when {
                 working(st) -> {
-                    val pulse = 0.94f + 0.06f * sin(SystemClock.uptimeMillis() / 900.0).toFloat()
+                    val pulsing = ChannelData.flag("pulseEnabled") != false
+                    val pulse = if (pulsing) 0.94f + 0.06f * sin(SystemClock.uptimeMillis() / 900.0).toFloat() else 1f
                     val side = r * 2f * pulse
                     paint.color = Color.argb(alpha, 255, 255, 255)
                     canvas.drawRoundRect(

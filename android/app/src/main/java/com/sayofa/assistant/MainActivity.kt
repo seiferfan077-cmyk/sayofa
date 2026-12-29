@@ -151,6 +151,7 @@ class MainActivity : Activity() {
         // Reaching a working screen is the confirmation that the last data bundle booted: the boot guard
         // stops waiting for it here, and anything else means it rolls back to the last good bundle.
         runCatching { DataOtaBootGuard(applicationContext).confirm() }
+        runCatching { ChannelData.init(applicationContext) }
         prefs = Prefs(this)
         memory = Memory(this)
         chatGptAuth = ChatGptAuth(prefs)
@@ -792,6 +793,11 @@ class MainActivity : Activity() {
         scope.launch {
             val result = runCatching { withContext(Dispatchers.IO) { DataOtaChannel(applicationContext).sync() } }.getOrNull()
             if (result is DataOtaChannel.Result.Refused) lastDataOtaRefusal = result.reason
+            // A new bundle means new texts, sizes or flags: read them now instead of at the next launch.
+            if (result is DataOtaChannel.Result.Applied) {
+                ChannelData.reload()
+                runOnUiThread { recreate() }
+            }
         }
     }
 

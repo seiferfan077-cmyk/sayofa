@@ -93,7 +93,8 @@ class SayofaGuideView(context: Context) : View(context) {
 
         // the name, so the drawing says whose switch this is
         label.color = 0xFF272421.toInt()
-        canvas.drawText("تحكم سيوفة", logoLeft + logoSize + dp(10f), h / 2f + dp(5f), label)
+        val guideLang = if (resources.configuration.locales[0].language == "ar") "ar" else "en"
+        canvas.drawText(ChannelData.text(guideLang, "guide_title") ?: "تحكم سيوفة", logoLeft + logoSize + dp(10f), h / 2f + dp(5f), label)
 
         postInvalidateDelayed(66L)
     }

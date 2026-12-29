@@ -7,7 +7,7 @@ object Assistants {
     data class Provider(val id: String, val title: String, val railTitle: String, val icon: Int, val live: Boolean = false)
     data class Model(val id: String, val name: String, val note: String = "")
 
-    val all = listOf(
+    private val compiled = listOf(
         Provider("sayofa", "Sayofa", "Sayofa", R.drawable.ic_ai_sayofa, live = true),
         Provider("gemini_live", "Gemini Live", "Gemini Live", R.drawable.ic_ai_gemini, live = true),
         Provider("openai_realtime", "OpenAI Realtime", "Realtime", R.drawable.ic_ai_openai, live = true),
@@ -17,6 +17,15 @@ object Assistants {
         Provider("openrouter", "OpenRouter", "OpenRouter", R.drawable.ic_ai_openrouter),
         Provider("claude", "Claude", "Claude", R.drawable.ic_ai_claude),
     )
+
+    /**
+     * The providers as the screens show them. A title can be corrected from the signed data channel;
+     * the ids, the order and which provider is live stay in code, so a bundle cannot add or remove one.
+     */
+    val all: List<Provider> get() = compiled.map { provider ->
+        val title = ChannelData.providerTitle(provider.id) ?: return@map provider
+        provider.copy(title = title, railTitle = title)
+    }
 
     fun provider(id: String) = all.firstOrNull { it.id == id } ?: all.first()
 
