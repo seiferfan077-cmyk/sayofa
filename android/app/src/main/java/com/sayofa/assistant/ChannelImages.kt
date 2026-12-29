@@ -20,6 +20,9 @@ object ChannelImages {
     /** The send button icon from the bundle, or null to keep the compiled one. */
     fun sendIcon(context: Context): Bitmap? = load(context, "send_icon")
 
+    /** The Quick Settings tile icon from the bundle, or null to keep the one in the manifest. */
+    fun tileIcon(context: Context): Bitmap? = load(context, "tile_icon")
+
     private fun load(context: Context, name: String): Bitmap? = cache.getOrPut(name) {
         val dir = File(DataOtaApplier.liveDir(context), "assets")
         val file = listOf("$name.webp", "$name.png").map { File(dir, it) }.firstOrNull { it.isFile } ?: return@getOrPut null

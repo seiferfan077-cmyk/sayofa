@@ -2,6 +2,7 @@ package com.sayofa.assistant
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -39,6 +40,10 @@ class StartTile : TileService() {
             AgentService.instance == null -> res.getString(R.string.tile_set_up)
             on -> res.getString(R.string.tile_active)
             else -> res.getString(R.string.tile_tap_to_talk)
+        }
+        // The tile mark can come from the signed data bundle, so a new one needs no APK.
+        ChannelImages.tileIcon(this)?.let { bitmap ->
+            runCatching { tile.icon = Icon.createWithBitmap(bitmap) }
         }
         tile.updateTile()
     }
