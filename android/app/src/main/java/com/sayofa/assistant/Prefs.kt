@@ -144,6 +144,11 @@ class Prefs(context: Context) {
     /** Ends a Sayofa session after 2 minutes with no use. */
     var quietAutoEnd: Boolean get() = bool("quiet_auto_end", true); set(v) = put("quiet_auto_end", v)
     /** When true, skip all Yes/No confirmation dialogs and execute user commands directly. */
+    /** The last WhatsApp send (target, message, uptime) so a restart cannot send the same message twice. */
+    var lastSend: String
+        get() = str("last_send", "")
+        set(v) = put("last_send", v)
+
     var yoloMode: Boolean get() = bool("yolo_mode", true); set(v) = put("yolo_mode", v)
 
     /** Wall-clock time until which a session auto-resumes after vivo pauses Accessibility in Settings. */

@@ -748,16 +748,22 @@ class Executor(private val svc: AgentService) {
             ?: return Outcome(false, "typed the message but found no send button in the chat with \"$target\". Nothing was sent — tap send yourself or retry.")
         val tapped = pointer(Cmd("tap", ref = sendButton.id, raw = "tap send"), readyObs)
         // Record the attempt before anything else: a retry must not send a second copy.
-        lastSent = Triple(target.lowercase(), message.trim(), SystemClock.uptimeMillis())
+        val markAt = SystemClock.uptimeMillis()
+        lastSent = Triple(target.lowercase(), message.trim(), markAt)
+        svc.prefs.lastSend = target.lowercase() + '\u0001' + message.trim() + '\u0001' + markAt
         if (!tapped.ok) return Outcome(false, "tapped send for \"$target\" but the tap failed. Not sure it went out — check the chat.")
 
         svc.awaitIdle(quietMs = 250, maxMs = 1400)
         val after = svc.screen.tree(forceFresh = true)
         val visible = messageVisible(after, message)
-        return if (visible) {
-            Outcome(true, "sent \"${message.take(40)}\" to \"$target\". Proof: the message is visible in the chat, and the input field is empty again.")
-        } else {
-            Outcome(false, "tapped send for \"$target\" but the message is not visible in the chat afterwards. NOT SURE it was sent — say that, and check the chat before retrying.")
+        val inputEmpty = after.elements.none { it.editable && it.value.isNotBlank() }
+        return when {
+            visible && inputEmpty ->
+                Outcome(true, "sent \"${message.take(40)}\" to \"$target\". Proof: the message is visible in the chat and the input is empty again.")
+            visible ->
+                Outcome(true, "sent \"${message.take(40)}\" to \"$target\". Proof: the message is visible in the chat. The input still holds text, so check it is not a second draft.")
+            else ->
+                Outcome(false, "tapped send for \"$target\" but the message is not visible in the chat afterwards. NOT SURE it was sent — say that, and check the chat before retrying.")
         }
     }
 
@@ -804,10 +810,26 @@ class Executor(private val svc: AgentService) {
         }
     }
 
+    /**
+     * The same message to the same person inside two minutes is refused.
+     * The last send is also written to prefs, so closing and reopening the app cannot send it twice.
+     */
     private fun isDuplicateSend(target: String, message: String): Boolean {
-        val mark = lastSent ?: return false
-        if (SystemClock.uptimeMillis() - mark.third > sendGuardWindowMs) return false
-        return mark.first == target.lowercase() && mark.second == message.trim()
+        val now = SystemClock.uptimeMillis()
+        lastSent?.let { mark ->
+            if (now - mark.third <= sendGuardWindowMs && mark.first == target.lowercase() && mark.second == message.trim()) return true
+        }
+        val stored = svc.prefs.lastSend
+        if (stored.isNotBlank()) {
+            val parts = stored.split('\u0001')
+            if (parts.size == 3) {
+                val storedAt = parts[2].toLongOrNull() ?: 0L
+                if (now - storedAt <= sendGuardWindowMs &&
+                    parts[0] == target.lowercase() && parts[1] == message.trim()
+                ) return true
+            }
+        }
+        return false
     }
 
     private suspend fun open(name: String, thenTapLabel: String? = null): Outcome {
