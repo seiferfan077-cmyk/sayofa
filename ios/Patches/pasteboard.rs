@@ -1,6 +1,6 @@
 // Clipboard writes through CoreDevice's pasteboard service.
 //
-// PhoneDive is in the background while it controls another app, and iOS ignores UIPasteboard writes
+// Sayofa is in the background while it controls another app, and iOS ignores UIPasteboard writes
 // from a background app. Text that the hardware keyboard layout cannot type (Arabic on a US layout,
 // emoji) is pasted, so it needs a clipboard write that also works from the background.
 mod pasteboard {
@@ -97,23 +97,23 @@ mod pasteboard {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_clip_available() -> bool {
+    pub extern "C" fn sayofa_clip_available() -> bool {
         with_state(|s| s.available)
     }
 
-    /// Replaces the clipboard text and keeps the old text for `phonedive_clip_restore`.
+    /// Replaces the clipboard text and keeps the old text for `sayofa_clip_restore`.
     /// Returns zero, without a callback, when the text or the service is not usable.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_clip_set(text_ptr: *const c_char, callback: ClipCallback) -> u64 {
+    pub extern "C" fn sayofa_clip_set(text_ptr: *const c_char, callback: ClipCallback) -> u64 {
         if text_ptr.is_null() { return 0; }
         let Ok(text) = unsafe { CStr::from_ptr(text_ptr) }.to_str() else { return 0 };
         if text.is_empty() || text.len() > MAX_TEXT_BYTES { return 0; }
         push(Kind::Set(text.to_string()), Some(callback))
     }
 
-    /// Puts the old text back, but only while the clipboard still holds the text that PhoneDive wrote.
+    /// Puts the old text back, but only while the clipboard still holds the text that Sayofa wrote.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_clip_restore() {
+    pub extern "C" fn sayofa_clip_restore() {
         push(Kind::Restore, None);
     }
 
@@ -217,8 +217,8 @@ mod pasteboard {
         fn requests_without_a_session_are_refused() {
             extern "C" fn cb(_: u64, _: bool) {}
             let text = std::ffi::CString::new("المستشفى").unwrap();
-            assert_eq!(phonedive_clip_set(text.as_ptr(), cb), 0);
-            assert_eq!(phonedive_clip_set(std::ptr::null(), cb), 0);
+            assert_eq!(sayofa_clip_set(text.as_ptr(), cb), 0);
+            assert_eq!(sayofa_clip_set(std::ptr::null(), cb), 0);
         }
     }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize one PhoneDive benchmark run without copying log text into the report."""
+"""Summarize one Sayofa benchmark run without copying log text into the report."""
 import argparse
 import json
 import math
@@ -47,5 +47,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     report = summarize(args.log)
     if not report:
-        parser.error("No recognized PhoneDive timing samples")
+        parser.error("No recognized Sayofa timing samples")
     print(json.dumps(report, indent=2))

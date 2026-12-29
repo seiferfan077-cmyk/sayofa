@@ -17,7 +17,7 @@ ios/Runtime/.build/
 ios/Runtime/Package.resolved
 ios/Package.resolved
 ios/DerivedData/
-ios/PhoneDive.xcodeproj/
+ios/Sayofa.xcodeproj/
 ios/Config/Local.xcconfig
 *.xcuserdata/
 *.xcworkspace/xcuserdata/
@@ -26,8 +26,8 @@ ios/Config/Local.xcconfig
 *.dSYM
 
 # Debug captures & traces
-phonedive.log
-phonedive.prev.log
+sayofa.log
+sayofa.prev.log
 trace/
 trace.prev/
 *-shot*.png

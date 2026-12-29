@@ -76,7 +76,7 @@ mod quick_launch {
 
     /// Launch any iOS app by its bundle ID, returning zero when unavailable or invalid.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_launch_bundle(bundle_ptr: *const c_char) -> u64 {
+    pub extern "C" fn sayofa_launch_bundle(bundle_ptr: *const c_char) -> u64 {
         if bundle_ptr.is_null() { return 0; }
         let Ok(raw) = unsafe { CStr::from_ptr(bundle_ptr) }.to_str() else { return 0 };
         let bundle = raw.trim();
@@ -98,7 +98,7 @@ mod quick_launch {
 
     /// Zero pending, one accepted, negative unavailable/connection/rejection/timeout.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_launch_poll(id: u64, clear: bool) -> i32 {
+    pub extern "C" fn sayofa_launch_poll(id: u64, clear: bool) -> i32 {
         let Ok(mut slot) = SLOT.lock() else { return -1 };
         let Some(r) = slot.2.as_ref().filter(|r| r.id == id) else { return -1 };
         let status = r.status;
@@ -117,13 +117,13 @@ mod quick_launch {
 
     /// Only advertise the app service when this phone exposes it.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_launch_available() -> bool {
+    pub extern "C" fn sayofa_launch_available() -> bool {
         SLOT.lock().is_ok_and(|slot| slot.0)
     }
 
     /// Monotonic queue or service time.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_launch_ms(id: u64, service: bool) -> i32 {
+    pub extern "C" fn sayofa_launch_ms(id: u64, service: bool) -> i32 {
         let Ok(slot) = SLOT.lock() else { return -1 };
         let Some(r) = slot.2.as_ref().filter(|r| r.id == id) else { return -1 };
         let Some(picked) = r.picked else { return -1 };
@@ -135,7 +135,7 @@ mod quick_launch {
 
     /// Trigger an asynchronous refresh of the installed iOS apps list.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_refresh_apps() -> bool {
+    pub extern "C" fn sayofa_refresh_apps() -> bool {
         let Ok(slot) = SLOT.lock() else { return false };
         if !slot.0 { return false; }
         REFRESH_WAKE.notify_one();
@@ -145,7 +145,7 @@ mod quick_launch {
     /// Copy the cached installed iOS apps list (`DisplayName\tBundleID\n` lines, UTF-8).
     /// Returns `-1` if not loaded yet; if `out` is null, returns total byte length; otherwise copies up to `cap` bytes.
     #[unsafe(no_mangle)]
-    pub unsafe extern "C" fn phonedive_installed_apps_copy(out: *mut u8, cap: usize) -> i32 {
+    pub unsafe extern "C" fn sayofa_installed_apps_copy(out: *mut u8, cap: usize) -> i32 {
         let Ok(cache) = APPS_CACHE.lock() else { return -1 };
         if !cache.0 { return -1; }
         let bytes = cache.1.as_bytes();
@@ -173,7 +173,7 @@ mod quick_launch {
         async fn from_stream(
             stream: Box<dyn idevice::ReadWrite>,
         ) -> Result<Self, idevice::IdeviceError> {
-            let mut dev = idevice::Idevice::new(stream, "phonedive");
+            let mut dev = idevice::Idevice::new(stream, "sayofa");
             dev.rsd_checkin().await?;
             Ok(Self(dev))
         }
@@ -360,7 +360,7 @@ mod quick_launch {
     ) {
         // Bounded initial discovery: 2200 ms + 1000 ms retry on transient unavailability.
         let _ = fetch_apps_with_retry(&mut adapter, &mut handshake).await;
-        // Re-fetch with the same bounded retry when explicitly requested via `phonedive_refresh_apps()`.
+        // Re-fetch with the same bounded retry when explicitly requested via `sayofa_refresh_apps()`.
         loop {
             REFRESH_WAKE.notified().await;
             let _ = fetch_apps_with_retry(&mut adapter, &mut handshake).await;

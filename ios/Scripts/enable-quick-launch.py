@@ -1,4 +1,4 @@
-"""Patch only the disposable phonedive-native build tree."""
+"""Patch only the disposable sayofa-native build tree."""
 from pathlib import Path
 
 src = Path('Rust/DeviceHubFFI/src')

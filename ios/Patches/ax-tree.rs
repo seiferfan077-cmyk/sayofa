@@ -109,25 +109,25 @@ mod ax_tree {
 
     /// True when the active paired iPhone exposes `remoteAXService` and the UI-tree worker is live.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_ax_tree_available() -> bool {
+    pub extern "C" fn sayofa_ax_tree_available() -> bool {
         with_state(|s| s.available)
     }
 
     /// True only when the DTX accessibility channel is actively subscribed and healthy (false while reconnecting).
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_ax_connected() -> bool {
+    pub extern "C" fn sayofa_ax_connected() -> bool {
         with_state(|s| s.available && s.connected)
     }
 
     /// Latest known foreground application PID from `remoteAXService` (`0` when unknown/disconnected).
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_ax_front_pid() -> i32 {
+    pub extern "C" fn sayofa_ax_front_pid() -> i32 {
         with_state(|s| if s.available && s.connected { s.front_pid } else { 0 })
     }
 
     /// Drops and immediately reopens the `remoteAXService` DTX channel without touching the paired HID/VPN tunnel.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_ax_reopen() {
+    pub extern "C" fn sayofa_ax_reopen() {
         if let Ok(mut flag) = REOPEN_FLAG.lock() {
             *flag = true;
         }
@@ -136,14 +136,14 @@ mod ax_tree {
 
     /// Monotonic millisecond clock shared between Swift mutation markers and Rust dump timestamps.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_ax_tree_now_ms() -> u64 {
+    pub extern "C" fn sayofa_ax_tree_now_ms() -> u64 {
         mono_ms()
     }
 
     /// Request a fresh iOS accessibility tree dump without restarting an in-flight quiet timer
     /// (unless `force` is true and the minimum gap has elapsed). Returns the current snapshot seq.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_ax_tree_request(force: bool) -> u64 {
+    pub extern "C" fn sayofa_ax_tree_request(force: bool) -> u64 {
         let (avail, seq) = with_state(|s| (s.available, s.seq));
         if !avail {
             return 0;
@@ -159,20 +159,20 @@ mod ax_tree {
 
     /// Monotonic sequence number of the latest parsed UI tree (0 if none received yet).
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_ax_tree_seq() -> u64 {
+    pub extern "C" fn sayofa_ax_tree_seq() -> u64 {
         with_state(|s| if s.available { s.seq } else { 0 })
     }
 
-    /// Monotonic timestamp (ms, same clock as `phonedive_ax_tree_now_ms`) when the latest tree arrived.
+    /// Monotonic timestamp (ms, same clock as `sayofa_ax_tree_now_ms`) when the latest tree arrived.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_ax_tree_arrived_ms() -> u64 {
+    pub extern "C" fn sayofa_ax_tree_arrived_ms() -> u64 {
         with_state(|s| if s.available { s.arrived_ms } else { 0 })
     }
 
     /// Copy the latest parsed UI tree JSON (UTF-8).
     /// Returns `-1` when no snapshot exists; if `out` is null returns byte length; else copies up to `cap`.
     #[unsafe(no_mangle)]
-    pub unsafe extern "C" fn phonedive_ax_tree_copy_json(out: *mut u8, cap: usize) -> i32 {
+    pub unsafe extern "C" fn sayofa_ax_tree_copy_json(out: *mut u8, cap: usize) -> i32 {
         with_state(|s| {
             if !s.available || s.latest_json.is_empty() {
                 return -1;
@@ -181,9 +181,9 @@ mod ax_tree {
         })
     }
 
-    /// Copy a short diagnostic status string (UTF-8) for PhoneDive logs and UI status.
+    /// Copy a short diagnostic status string (UTF-8) for Sayofa logs and UI status.
     #[unsafe(no_mangle)]
-    pub unsafe extern "C" fn phonedive_ax_tree_status_copy(out: *mut u8, cap: usize) -> i32 {
+    pub unsafe extern "C" fn sayofa_ax_tree_status_copy(out: *mut u8, cap: usize) -> i32 {
         with_state(|s| {
             let msg = if s.status.is_empty() {
                 "idle"
@@ -1193,7 +1193,7 @@ mod ax_tree {
                 }
             };
 
-            let mut dtx = RemoteServerClient::with_label(stream, "phonedive-ax");
+            let mut dtx = RemoteServerClient::with_label(stream, "sayofa-ax");
             if let Err(e) = timeout(Duration::from_millis(2000), send_subscribe(&mut dtx)).await {
                 set_status(format!("subscribe_timeout: {e}"));
                 tokio::time::sleep(Duration::from_millis(1000)).await;

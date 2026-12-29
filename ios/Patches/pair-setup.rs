@@ -24,7 +24,7 @@ fn explain(failure: Option<&PublicFailure>) {
 /// # Safety
 /// `out` must be writable for `capacity` bytes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn phonedive_pair_reason(out: *mut u8, capacity: usize) -> usize {
+pub unsafe extern "C" fn sayofa_pair_reason(out: *mut u8, capacity: usize) -> usize {
     let Ok(reason) = REASON.lock() else { return 0 };
     if out.is_null() || reason.len() > capacity {
         return 0;
@@ -72,7 +72,7 @@ mod tests {
     fn the_last_attempt_is_explained_without_payloads() {
         let read = |capacity| {
             let mut buf = [0; 64];
-            let len = unsafe { phonedive_pair_reason(buf.as_mut_ptr(), capacity) };
+            let len = unsafe { sayofa_pair_reason(buf.as_mut_ptr(), capacity) };
             String::from_utf8(buf[..len].to_vec()).unwrap()
         };
         let run = |result| {

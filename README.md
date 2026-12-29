@@ -1,45 +1,45 @@
 <div align="center">
-  <img src="docs/assets/phonedive-banner.png" alt="PhoneDive: free, open-source Skydive for Android and iOS" width="100%" />
-  <h3>Say it or type it. PhoneDive does it on your phone.</h3>
+  <img src="docs/assets/sayofa-banner.png" alt="Sayofa: free, open-source Sayofa for Android and iOS" width="100%" />
+  <h3>Say it or type it. Sayofa does it on your phone.</h3>
   <p>
-    <a href="https://github.com/tamtom/phonedive/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK for Android" /></a>
+    <a href="https://github.com/seiferfan077-cmyk/sayofa-updates/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK for Android" /></a>
     <a href="https://testflight.apple.com/join/A5Wsd5dq"><img src="https://img.shields.io/badge/iPhone-Join%20TestFlight-007AFF?style=for-the-badge&logo=apple&logoColor=white" alt="Join the TestFlight beta for iPhone" /></a>
-    <a href="https://omartamimi.com/tools/phonedive/?lang=en"><img src="https://img.shields.io/badge/Install%20guide-Step%20by%20step-F59E0B?style=for-the-badge" alt="Read the install guide" /></a>
+    <a href="https://omartamimi.com/tools/sayofa/?lang=en"><img src="https://img.shields.io/badge/Install%20guide-Step%20by%20step-F59E0B?style=for-the-badge" alt="Read the install guide" /></a>
   </p>
   <p>
-    <img src="https://img.shields.io/github/v/release/tamtom/phonedive?style=flat-square&label=Android%20release&color=3DDC84" alt="Latest Android release" />
+    <img src="https://img.shields.io/github/v/release/Sayofa/sayofa?style=flat-square&label=Android%20release&color=3DDC84" alt="Latest Android release" />
     <img src="https://img.shields.io/badge/Android-11%20or%20later-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 11 or later" />
     <img src="https://img.shields.io/badge/iOS-27%20or%20later-007AFF?style=flat-square&logo=apple&logoColor=white" alt="iOS 27 or later" />
-    <a href="https://github.com/tamtom/phonedive/actions/workflows/build-apk.yml"><img src="https://img.shields.io/github/actions/workflow/status/tamtom/phonedive/build-apk.yml?branch=main&label=Android%20build&style=flat-square" alt="Android build status" /></a>
+    <a href="https://github.com/seiferfan077-cmyk/sayofa/actions/workflows/build-apk.yml"><img src="https://img.shields.io/github/actions/workflow/status/Sayofa/sayofa/build-apk.yml?branch=main&label=Android%20build&style=flat-square" alt="Android build status" /></a>
   </p>
 </div>
 
 <table>
   <tr>
-    <td width="300" align="center"><img src="docs/assets/demo-android.gif" alt="PhoneDive opens Settings on an Android phone, finds Dark theme and turns it on" width="280" /></td>
+    <td width="300" align="center"><img src="docs/assets/demo-android.gif" alt="Sayofa opens Settings on an Android phone, finds Dark theme and turns it on" width="280" /></td>
     <td>
       <h3>&ldquo;Open Settings and turn on Dark theme&rdquo;</h3>
-      <p>PhoneDive looks at the screen, taps, types and checks the result. You watch the paper plane do it and can stop it at any time.</p>
+      <p>Sayofa looks at the screen, taps, types and checks the result. You watch the paper plane do it and can stop it at any time.</p>
       <ul>
         <li><b>Works in your apps.</b> It uses the same buttons you do.</li>
         <li><b>Voice or text.</b> Talk hands-free, or choose Type Only and skip the microphone.</li>
-        <li><b>Your choice of AI.</b> Skydive, Gemini, ChatGPT, OpenAI Realtime, DeepSeek, OpenRouter or Claude.</li>
-        <li><b>You can start free</b> with a <a href="https://omartamimi.com/tools/phonedive/?lang=en#free">Gemini API key</a>.</li>
+        <li><b>Your choice of AI.</b> Sayofa, Gemini, ChatGPT, OpenAI Realtime, DeepSeek, OpenRouter or Claude.</li>
+        <li><b>You can start free</b> with a <a href="https://omartamimi.com/tools/sayofa/?lang=en#free">Gemini API key</a>.</li>
       </ul>
       <p><sub>Real recording at normal speed: Android 14 emulator, DeepSeek Flash, typed request.</sub></p>
     </td>
   </tr>
 </table>
 
-<img src="docs/assets/screenshots.webp" alt="Four PhoneDive screens: the iPhone home screen, the list of 8 AI options, a tap on the Dark theme switch, and the question before it deletes an alarm" width="100%" />
+<img src="docs/assets/screenshots.webp" alt="Four Sayofa screens: the iPhone home screen, the list of 8 AI options, a tap on the Dark theme switch, and the question before it deletes an alarm" width="100%" />
 
 ## Highlights
 
-- **Live voice and screen.** The Live options hear you and see your screen at the same time. PhoneDive waits for each screen to settle before the next tap.
+- **Live voice and screen.** The Live options hear you and see your screen at the same time. Sayofa waits for each screen to settle before the next tap.
 - **Instant commands.** *"Stop"*, *"wait"*, *"continue"*, *"be quiet"*, *"close this app"* and more run on the phone, without an AI call.
-- **Talk over a video.** On Android 13 and later, echo cancellation lets PhoneDive hear you while YouTube plays.
+- **Talk over a video.** On Android 13 and later, echo cancellation lets Sayofa hear you while YouTube plays.
 - **18+ voice languages.** Pick one, use Auto-detect, or add your own BCP-47 code. The app itself is in English and Arabic.
-- **Asks before sensitive steps.** When PhoneDive asks for confirmation, silence means no. Detection depends on the AI and on what the screen shows, so watch sensitive tasks and stop before you enter private details.
+- **Asks before sensitive steps.** When Sayofa asks for confirmation, silence means no. Detection depends on the AI and on what the screen shows, so watch sensitive tasks and stop before you enter private details.
 
 The app is open source. Your AI provider may charge for access. [Test and measure phone control](docs/phone-control-checks.md)
 
@@ -49,7 +49,7 @@ The app is open source. Your AI provider may charge for access. [Test and measur
 
 | Provider | Mode | Highlights | Auth |
 |---|---|---|---|
-| **Skydive** | Live screen, voice or typed requests | Experimental OpenAI integration, separate from the ChatGPT planner | Eligible account with Skydive access |
+| **Sayofa** | Live screen, voice or typed requests | Experimental OpenAI integration, separate from the ChatGPT planner | Eligible account with Sayofa access |
 | **Gemini Live** | Full-duplex voice + vision | Real-time `BidiGenerateContent` WebSocket, live screen frames, silent-action mode, session resumption | Free / paid Gemini API key |
 | **OpenAI Realtime** | Full-duplex voice + vision | `gpt-realtime` WebSocket GA protocol, Whisper transcription locked to your language, live tool calls | OpenAI API key |
 | **OpenRouter** | Streaming multimodal turns | Searchable live model picker (100+ vision models, pricing tags, latency-sorted routing, backup model failover) | OpenRouter API key |
@@ -77,7 +77,7 @@ The app is open source. Your AI provider may charge for access. [Test and measur
 ### Android (Android 11–16 / API 30–36)
 
 #### Option A: Download Prebuilt APK
-1. Open **[Latest Release](https://github.com/tamtom/phonedive/releases/latest)** on your Android phone and install `PhoneDive.apk`.
+1. Open **[Latest Release](https://github.com/seiferfan077-cmyk/sayofa-updates/releases/latest)** on your Android phone and install `Sayofa.apk`.
 2. Enable phone control, test one tap, then connect an assistant. Choose Type Only to skip microphone access.
 
 #### Option B: Build from Source
@@ -87,10 +87,10 @@ cd android
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-#### Where to find PhoneDive in Android Accessibility Settings
+#### Where to find Sayofa in Android Accessibility Settings
 The menu name depends on your phone brand:
 
-| Phone Brand | Where PhoneDive is listed in **Settings → Accessibility** |
+| Phone Brand | Where Sayofa is listed in **Settings → Accessibility** |
 |---|---|
 | **Samsung** | **Installed apps** |
 | **Xiaomi, Redmi, POCO** | **Downloaded apps** |
@@ -99,13 +99,13 @@ The menu name depends on your phone brand:
 | **Vivo, iQOO** | **Installed services** |
 
 > **Switch greyed out or "Restricted setting" (Android 13+)?**
-> 1. Open **Settings → Apps → PhoneDive**.
+> 1. Open **Settings → Apps → Sayofa**.
 > 2. Tap the **⋮** menu (top right) → **Allow restricted settings** and confirm with your PIN/fingerprint.
-> 3. Return to **Accessibility** and turn **PhoneDive Controls** ON.
+> 3. Return to **Accessibility** and turn **Sayofa Controls** ON.
 
 ### iPhone (iOS 27+)
 
-Install PhoneDive from the [public TestFlight beta](https://testflight.apple.com/join/A5Wsd5dq). It needs iOS 27 or later. Pair on a trusted Wi-Fi network and check the target before connecting an assistant. The local VPN can interrupt another VPN. Review the Developer Mode and download prompts.
+Install Sayofa from the [public TestFlight beta](https://testflight.apple.com/join/A5Wsd5dq). It needs iOS 27 or later. Pair on a trusted Wi-Fi network and check the target before connecting an assistant. The local VPN can interrupt another VPN. Review the Developer Mode and download prompts.
 
 #### Build from source with Xcode 27
 
@@ -118,7 +118,7 @@ bash tools/ios-build.sh
 ```
 
 1. On your iPhone, enable **Settings → Privacy & Security → Developer Mode**.
-2. Open **PhoneDive → Pair** once (starts the local loopback tunnel and pairs on-device). After first-time pairing, unplug your Mac — PhoneDive runs standalone on your iPhone.
+2. Open **Sayofa → Pair** once (starts the local loopback tunnel and pairs on-device). After first-time pairing, unplug your Mac — Sayofa runs standalone on your iPhone.
 
 See [ios/README.md](ios/README.md) for detailed iOS build options and [docs/termux.md](docs/termux.md) for running the Claude bridge on-device.
 
@@ -136,7 +136,7 @@ See [ios/README.md](ios/README.md) for detailed iOS build options and [docs/term
 ## Repository Structure
 
 ```text
-phonedive/
+sayofa/
 ├── .github/   # GitHub Actions CI & signed APK Release workflow
 ├── android/   # Kotlin Android app (AccessibilityService, AEC, Split-Screen, Vision/SoM, 8 AI options)
 ├── ios/       # Swift 6 iOS app, Live Activity widget, loopback tunnel & Rust idevice FFI

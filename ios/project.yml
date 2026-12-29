@@ -1,4 +1,4 @@
-name: PhoneDive
+name: Sayofa
 options:
   developmentLanguage: en
   deploymentTarget:
@@ -50,7 +50,7 @@ targets:
         PRODUCT_MODULE_NAME: DeviceHubLive
         SKIP_INSTALL: YES
         SWIFT_INSTALL_OBJC_HEADER: NO
-  PhoneDiveTunnel:
+  SayofaTunnel:
     type: app-extension
     platform: iOS
     sources:
@@ -65,40 +65,40 @@ targets:
       base:
         INFOPLIST_FILE: Templates/EmbeddedTunnel/Info.plist
         CODE_SIGN_ENTITLEMENTS: Templates/EmbeddedTunnel/Tunnel.entitlements
-        PRODUCT_BUNDLE_IDENTIFIER: $(PHONEDIVE_BUNDLE_ID).tunnel
-        DEVELOPMENT_TEAM: $(PHONEDIVE_TEAM)
+        PRODUCT_BUNDLE_IDENTIFIER: $(SAYOFA_BUNDLE_ID).tunnel
+        DEVELOPMENT_TEAM: $(SAYOFA_TEAM)
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
-  PhoneDiveActivity:
+  SayofaActivity:
     type: app-extension
     platform: iOS
     sources:
-      - path: PhoneDiveActivity
-      - path: PhoneDiveShared
-      - path: PhoneDiveApp/Resources
+      - path: SayofaActivity
+      - path: SayofaShared
+      - path: SayofaApp/Resources
     configFiles:
       Debug: Config/Project.xcconfig
       Release: Config/Project.xcconfig
     settings:
       base:
         INFOPLIST_FILE: Config/Activity.plist
-        PRODUCT_BUNDLE_IDENTIFIER: $(PHONEDIVE_BUNDLE_ID).activity
-        DEVELOPMENT_TEAM: $(PHONEDIVE_TEAM)
+        PRODUCT_BUNDLE_IDENTIFIER: $(SAYOFA_BUNDLE_ID).activity
+        DEVELOPMENT_TEAM: $(SAYOFA_TEAM)
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
         APPLICATION_EXTENSION_API_ONLY: YES
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PHONE_WIDGET"
         SKIP_INSTALL: YES
-  PhoneDive:
+  Sayofa:
     type: application
     platform: iOS
     sources:
-      - path: PhoneDiveApp
+      - path: SayofaApp
         excludes:
           - Resources
-      - path: PhoneDiveApp/Resources
-      - path: PhoneDiveShared
+      - path: SayofaApp/Resources
+      - path: SayofaShared
       - path: Runtime/Sources/PhoneProbeRouting
       - path: THIRD_PARTY_NOTICES.md
         buildPhase: resources
@@ -126,9 +126,9 @@ targets:
       - package: CellUse
       - package: CellUse
         product: CellUseTunnel
-      - target: PhoneDiveActivity
+      - target: SayofaActivity
         embed: true
-      - target: PhoneDiveTunnel
+      - target: SayofaTunnel
         embed: true
       - package: DeviceHubKit
         product: DeviceHubMedia
@@ -150,21 +150,21 @@ targets:
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: Templates/EmbeddedTunnel/Host.entitlements
-        SWIFT_OBJC_BRIDGING_HEADER: PhoneDiveApp/PhoneDiveBridge.h
+        SWIFT_OBJC_BRIDGING_HEADER: SayofaApp/SayofaBridge.h
         INFOPLIST_FILE: Config/Info.plist
-        PRODUCT_BUNDLE_IDENTIFIER: $(PHONEDIVE_BUNDLE_ID)
-        DEVELOPMENT_TEAM: $(PHONEDIVE_TEAM)
+        PRODUCT_BUNDLE_IDENTIFIER: $(SAYOFA_BUNDLE_ID)
+        DEVELOPMENT_TEAM: $(SAYOFA_TEAM)
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
         SUPPORTS_MACCATALYST: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_USER_SCRIPT_SANDBOXING: NO
 schemes:
-  PhoneDive:
+  Sayofa:
     build:
       targets:
-        PhoneDive: all
-        PhoneDiveTunnel: all
-        PhoneDiveActivity: all
+        Sayofa: all
+        SayofaTunnel: all
+        SayofaActivity: all
     run:
       config: Debug

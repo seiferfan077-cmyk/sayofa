@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads and verifies WebRTC.xcframework (stasel/WebRTC M159) for the Skydive provider.
+# Downloads and verifies WebRTC.xcframework (stasel/WebRTC M159) for the Sayofa provider.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

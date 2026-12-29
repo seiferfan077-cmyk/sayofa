@@ -13,16 +13,16 @@ fi
 xcodegen generate --spec project.yml
 out="$PWD/DerivedData/Internal"
 mkdir -p "$out"
-archive="$out/PhoneDive.xcarchive"
+archive="$out/Sayofa.xcarchive"
 internal_only=true
 [[ "${EXTERNAL:-0}" == 1 ]] && internal_only=false
 version="CURRENT_PROJECT_VERSION=${BUILD_NUMBER:-2}"
-xcodebuild -project PhoneDive.xcodeproj -scheme PhoneDive -destination 'generic/platform=iOS' \
+xcodebuild -project Sayofa.xcodeproj -scheme Sayofa -destination 'generic/platform=iOS' \
   -configuration Release -skipMacroValidation -derivedDataPath DerivedData -allowProvisioningUpdates \
-  -archivePath "$archive" PHONEDIVE_SEED_GEMINI_KEY= PHONEDIVE_SEED_DEEPSEEK_KEY= \
+  -archivePath "$archive" SAYOFA_SEED_GEMINI_KEY= SAYOFA_SEED_DEEPSEEK_KEY= \
   "$version" archive
-app="$archive/Products/Applications/PhoneDive.app"
-for key in PhoneDiveSeedGeminiKey PhoneDiveSeedDeepSeekKey; do
+app="$archive/Products/Applications/Sayofa.app"
+for key in SayofaSeedGeminiKey SayofaSeedDeepSeekKey; do
   value=$(plutil -extract "$key" raw -o - "$app/Info.plist")
   [[ -z "$value" ]] || { echo "Refusing to export a seeded app." >&2; exit 1; }
 done

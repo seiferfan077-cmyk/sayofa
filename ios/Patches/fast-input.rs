@@ -1,5 +1,5 @@
 // Native single-call batch ASCII typing, single-call touch path gestures, and
-// ScreenCaptureKit PNG-polling pause control for PhoneDive iOS.
+// ScreenCaptureKit PNG-polling pause control for Sayofa iOS.
 //
 // Runs inside the active paired HID loop so typing 40 characters or executing a
 // 40-point swipe/stroke crosses Swift<->Rust FFI ONCE instead of 40 times, with
@@ -515,12 +515,12 @@ mod fast_input {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_fast_input_available() -> bool {
+    pub extern "C" fn sayofa_fast_input_available() -> bool {
         with_state(|s| s.available)
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_set_png_paused(paused: bool) {
+    pub extern "C" fn sayofa_set_png_paused(paused: bool) {
         let prev = PNG_PAUSED.swap(paused, Ordering::AcqRel);
         if prev && !paused {
             PNG_WAKE.notify_waiters();
@@ -528,7 +528,7 @@ mod fast_input {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_type_ascii(
+    pub extern "C" fn sayofa_type_ascii(
         text_ptr: *const c_char,
         inter_key_ms: u32,
         callback: FastCallback,
@@ -571,7 +571,7 @@ mod fast_input {
     /// Types an array of 16-bit CLDR layout HID words (`usage | (shift << 8) | (option << 9)`)
     /// in a single native FFI batch, supporting Arabic and all 115 iOS hardware keyboard layouts.
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_type_layout(
+    pub extern "C" fn sayofa_type_layout(
         words: *const u16,
         count: usize,
         inter_key_ms: u32,
@@ -608,7 +608,7 @@ mod fast_input {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_perform_touch_path(
+    pub extern "C" fn sayofa_perform_touch_path(
         xs: *const f64,
         ys: *const f64,
         delays_ms: *const u32,
@@ -656,7 +656,7 @@ mod fast_input {
 
     /// Triggers a native HID system shortcut (`1 = spotlight`, `2 = appswitcher`).
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_perform_shortcut(kind: u8, callback: FastCallback) -> u64 {
+    pub extern "C" fn sayofa_perform_shortcut(kind: u8, callback: FastCallback) -> u64 {
         let shortcut = match kind {
             1 => FastShortcut::Spotlight,
             2 => FastShortcut::AppSwitcher,
@@ -682,7 +682,7 @@ mod fast_input {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn phonedive_cancel_fast_op(id: u64) {
+    pub extern "C" fn sayofa_cancel_fast_op(id: u64) {
         let dropped: Vec<FastOp> = with_state(|s| {
             if id == 0 {
                 let active = ACTIVE_ID.load(Ordering::Acquire);
@@ -732,11 +732,11 @@ mod fast_input {
 
         #[test]
         fn png_pause_toggles_cleanly() {
-            phonedive_set_png_paused(false);
+            sayofa_set_png_paused(false);
             assert!(!png_paused());
-            phonedive_set_png_paused(true);
+            sayofa_set_png_paused(true);
             assert!(png_paused());
-            phonedive_set_png_paused(false);
+            sayofa_set_png_paused(false);
             assert!(!png_paused());
         }
 
@@ -749,15 +749,15 @@ mod fast_input {
             }
             let _owner = Owner::register().unwrap();
             let text = std::ffi::CString::new("Hello!").unwrap();
-            let id = phonedive_type_ascii(text.as_ptr(), 8, cb);
+            let id = sayofa_type_ascii(text.as_ptr(), 8, cb);
             assert!(id > 0);
-            phonedive_cancel_fast_op(id);
+            sayofa_cancel_fast_op(id);
             assert_eq!(LAST.load(Ordering::SeqCst), id * 10);
 
-            assert_eq!(phonedive_perform_shortcut(99, cb), 0);
-            let sid = phonedive_perform_shortcut(1, cb);
+            assert_eq!(sayofa_perform_shortcut(99, cb), 0);
+            let sid = sayofa_perform_shortcut(1, cb);
             assert!(sid > 0);
-            phonedive_cancel_fast_op(sid);
+            sayofa_cancel_fast_op(sid);
             assert_eq!(LAST.load(Ordering::SeqCst), sid * 10);
         }
 
@@ -863,11 +863,11 @@ mod fast_input {
             let _lock = OWNER_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
             let _owner = Owner::register().unwrap();
             let bad = [0x0404u16];
-            assert_eq!(phonedive_type_layout(bad.as_ptr(), bad.len(), 8, cb), 0);
+            assert_eq!(sayofa_type_layout(bad.as_ptr(), bad.len(), 8, cb), 0);
             let good = [0x0133u16, 0x0204u16, 0x0305u16];
-            let id = phonedive_type_layout(good.as_ptr(), good.len(), 8, cb);
+            let id = sayofa_type_layout(good.as_ptr(), good.len(), 8, cb);
             assert!(id > 0);
-            phonedive_cancel_fast_op(id);
+            sayofa_cancel_fast_op(id);
             assert_eq!(LAYOUT_CB.load(Ordering::SeqCst), id * 10);
         }
     }

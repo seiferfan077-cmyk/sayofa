@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// PhoneDive bridge: lets the PhoneDive app plan with Claude through YOUR OWN Claude Code sign-in.
+// Sayofa bridge: lets the Sayofa app plan with Claude through YOUR OWN Claude Code sign-in.
 //
 // It runs the unmodified `claude` CLI in print mode with stream-json input and output, and streams
-// the reply text to the phone. PhoneDive never sees, stores or forwards a Claude token: the CLI signs
+// the reply text to the phone. Sayofa never sees, stores or forwards a Claude token: the CLI signs
 // in by itself (`claude` then /login). Run it for yourself only. Anthropic does not allow an app to
 // offer Claude.ai login to other people.
 //
@@ -19,14 +19,14 @@ import {join} from 'node:path';
 import {createHash, randomUUID} from 'node:crypto';
 
 const HOST = '127.0.0.1';
-const PORT = Number(process.env.PHONEDIVE_PORT || 8765);
+const PORT = Number(process.env.SAYOFA_PORT || 8765);
 const CLAUDE = process.env.CLAUDE_BIN || 'claude';
-const EFFORT = process.env.PHONEDIVE_EFFORT || 'low';
+const EFFORT = process.env.SAYOFA_EFFORT || 'low';
 const EFFORTS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 const MAX_BODY = 8 * 1024 * 1024;
 const IDLE_MS = 5 * 60_000;
 // An empty folder, so Claude Code reads no project files, CLAUDE.md or settings.
-const WORKDIR = mkdtempSync(join(tmpdir(), 'phonedive-'));
+const WORKDIR = mkdtempSync(join(tmpdir(), 'sayofa-'));
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 23), ...a);
 const keyOf = (system, model, effort) => createHash('sha256').update(model + '\0' + effort + '\0' + system).digest('hex').slice(0, 16);
@@ -238,7 +238,7 @@ const server = http.createServer(async (req, res) => {
   ensureSpare(system, model, effort);
 });
 
-server.listen(PORT, HOST, () => log(`PhoneDive bridge on http://${HOST}:${PORT} using ${CLAUDE}`));
+server.listen(PORT, HOST, () => log(`Sayofa bridge on http://${HOST}:${PORT} using ${CLAUDE}`));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
   for (const s of spares.values()) s.kill();
   for (const s of tasks.values()) s.kill();

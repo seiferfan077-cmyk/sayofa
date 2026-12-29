@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sayofa_icon_background">#FFFFFFFF</color>
+    <color name="sayofa_bg">#FFFBFAF8</color>
+    <color name="sayofa_surface">#FFFFFFFF</color>
+    <color name="sayofa_accent">#FF715E52</color>
+    <color name="sayofa_text">#FF272421</color>
+</resources>

@@ -1,0 +1,5 @@
+/* Sayofa — ar */
+"CFBundleDisplayName" = "Sayofa";
+"NSMicrophoneUsageDescription" = "يستمع Sayofa إلى أوامرك الصوتية ومحادثاتك عند بدء الجلسة.";
+"NSSpeechRecognitionUsageDescription" = "يستخدم Sayofa التعرّف على الكلام على الجهاز كخيار احتياطي دون اتصال عند غياب مفتاح Gemini أو الشبكة.";
+"NSLocalNetworkUsageDescription" = "يستخدم Sayofa الشبكة المحلية والنفق المحلي المدمج للاقتران بهذا الآيفون والتحكم به على الجهاز.";

@@ -1,18 +1,18 @@
 <resources>
-    <style name="Theme.PhoneDive" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">#218DFA</item>
+    <style name="Theme.Sayofa" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#715E52</item>
         <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorSecondary">#0D9488</item>
-        <item name="colorSurface">#EFF7FE</item>
-        <item name="colorOnSurface">#0C1E38</item>
-        <item name="android:windowBackground">#CEEAFF</item>
+        <item name="colorSecondary">#8A7566</item>
+        <item name="colorSurface">#FBFAF8</item>
+        <item name="colorOnSurface">#272421</item>
+        <item name="android:windowBackground">#FBFAF8</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
-    <style name="Theme.PhoneDive.Dialog" parent="Theme.Material3.Light.Dialog">
+    <style name="Theme.Sayofa.Dialog" parent="Theme.Material3.Light.Dialog">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>

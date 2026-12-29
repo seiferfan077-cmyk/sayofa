@@ -11,18 +11,18 @@ fun localStr(key: String): String =
 
 android {
     buildFeatures { buildConfig = true }
-    namespace = "app.phonedive"
+    namespace = "com.sayofa.assistant"
     compileSdk = 37
     defaultConfig {
-        applicationId = "app.phonedive"
+        applicationId = "com.sayofa.assistant"
         minSdk = 30
         targetSdk = 36
         versionCode = 10
         versionName = "1.0.8"
         // Phones only. The x86 libraries are for emulators and added more than 110 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-        buildConfigField("String", "SEED_GEMINI_KEY", "\"${localStr("phonedive.gemini.key")}\"")
-        buildConfigField("String", "SEED_DEEPSEEK_KEY", "\"${localStr("phonedive.deepseek.key")}\"")
+        buildConfigField("String", "SEED_GEMINI_KEY", "\"${localStr("sayofa.gemini.key")}\"")
+        buildConfigField("String", "SEED_DEEPSEEK_KEY", "\"${localStr("sayofa.deepseek.key")}\"")
     }
     // People download the APK directly, so compress the libraries and the code inside it.
     packaging {
@@ -49,8 +49,9 @@ android {
             // Never package developer credentials in a distributable build.
             buildConfigField("String", "SEED_GEMINI_KEY", "\"\"")
             buildConfigField("String", "SEED_DEEPSEEK_KEY", "\"\"")
-            isMinifyEnabled = true
-            isShrinkResources = true
+            val noMinify = project.hasProperty("noMinify")
+            isMinifyEnabled = !noMinify
+            isShrinkResources = !noMinify
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }

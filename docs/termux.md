@@ -22,7 +22,7 @@ The Claude Code CLI ships as a Linux binary (glibc and musl). Android uses anoth
    termux-wake-lock
    CLAUDE_BIN="$(command -v claude)" node claude-bridge.mjs
    ```
-6. In PhoneDive, select Claude and keep the bridge address `http://127.0.0.1:8765`.
+6. In Sayofa, select Claude and keep the bridge address `http://127.0.0.1:8765`.
 
 ## vivo and other phones with strict battery rules
 

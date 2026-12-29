@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package a compiled PhoneDive.app into an unsigned sideloadable .ipa and verify no private AVConference symbols."""
+"""Package a compiled Sayofa.app into an unsigned sideloadable .ipa and verify no private AVConference symbols."""
 import hashlib
 import stat
 import sys
@@ -8,18 +8,18 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 candidates = [
-    root / "DerivedData/Build/Products/Release-iphoneos/PhoneDive.app",
-    root / "DerivedData/Build/Products/Debug-iphoneos/PhoneDive.app",
+    root / "DerivedData/Build/Products/Release-iphoneos/Sayofa.app",
+    root / "DerivedData/Build/Products/Debug-iphoneos/Sayofa.app",
 ]
 if len(sys.argv) > 1:
     candidates.insert(0, Path(sys.argv[1]))
 
-app = next((p for p in candidates if p.is_dir() and (p / "PhoneDive").is_file()), None)
+app = next((p for p in candidates if p.is_dir() and (p / "Sayofa").is_file()), None)
 if app is None:
-    raise SystemExit("Compiled PhoneDive.app not found; run tools/ios-build.sh first.")
+    raise SystemExit("Compiled Sayofa.app not found; run tools/ios-build.sh first.")
 
 # Scan executables & frameworks to guard against private AVConference references.
-scan_targets = [app / "PhoneDive", *app.glob("*.dylib"), *app.glob("PlugIns/*.appex/*")]
+scan_targets = [app / "Sayofa", *app.glob("*.dylib"), *app.glob("PlugIns/*.appex/*")]
 for binary in scan_targets:
     if not binary.is_file():
         continue
@@ -29,14 +29,14 @@ for binary in scan_targets:
 
 out_dir = root / ".build"
 out_dir.mkdir(parents=True, exist_ok=True)
-output = out_dir / "PhoneDive-unsigned.ipa"
+output = out_dir / "Sayofa-unsigned.ipa"
 
 with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
     for path in sorted(app.rglob("*")):
         # Strip personal signing artifacts if packaging from a locally signed build.
         if "_CodeSignature" in path.parts or path.name == "embedded.mobileprovision":
             continue
-        rel = "Payload/PhoneDive.app/" + path.relative_to(app).as_posix()
+        rel = "Payload/Sayofa.app/" + path.relative_to(app).as_posix()
         if path.is_symlink():
             info = zipfile.ZipInfo(rel)
             info.create_system = 3

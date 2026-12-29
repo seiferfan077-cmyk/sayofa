@@ -4,7 +4,7 @@ set -euo pipefail
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$project_root/.build/devicehub"
 python3 BuildSupport/bootstrap_idevice.py
-out="$PWD/../phonedive-native"
+out="$PWD/../sayofa-native"
 rm -rf "$out"
 mkdir -p "$out"/{Rust,Vendor}
 cp -R Scripts BuildSupport "$out/"

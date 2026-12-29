@@ -12,8 +12,8 @@ let package = Package(
         .target(name: "CellUse"),
         .target(name: "CellUseTunnel"),
         .target(
-            name: "PhoneDiveLogic",
-            path: "PhoneDiveApp",
+            name: "SayofaLogic",
+            path: "SayofaApp",
             exclude: [
                 "Assets.xcassets",
                 "PrivacyInfo.xcprivacy",
@@ -23,17 +23,17 @@ let package = Package(
                 "DirectLoopbackSession.swift", "DiveTheme.swift", "GeminiLiveClient.swift", "LocalTools.swift",
                 "MemoryStore.swift", "ModelSheet.swift", "OpenAIRealtimeClient.swift", "OpenRouterProbe.swift",
                 "PairingBackgroundTask.swift",
-                "PairingSheet.swift", "PhoneController.swift", "PhoneDiveAgent.swift",
-                "PhoneDiveApp.swift", "PhoneDiveBridge.h", "PhoneDivePrefs.swift",
+                "PairingSheet.swift", "PhoneController.swift", "SayofaAgent.swift",
+                "SayofaApp.swift", "SayofaBridge.h", "SayofaPrefs.swift",
                 "Planners.swift", "Prompt.swift", "ReplyInbox.swift",
-                "SharedDisplay.swift", "SkydiveAuth.swift", "SkydiveCapture.swift", "SkydiveClient.swift",
-                "SkydiveSoloAudio.h", "SkydiveSoloAudio.m", "SkydiveSpokenReply.swift",
+                "SharedDisplay.swift", "SayofaAuth.swift", "SayofaCapture.swift", "SayofaClient.swift",
+                "SayofaSoloAudio.h", "SayofaSoloAudio.m", "SayofaSpokenReply.swift",
                 "SpeedCheckView.swift", "VisionEngine.swift", "VoiceIO.swift"
             ],
             sources: [
                 "Commands.swift", "Words.swift", "AppCatalog.swift", "ModelPrompts.swift", "ConversationMemory.swift",
                 "OpenRouter.swift", "ModelNames.swift", "Failover.swift", "LoopbackDiscovery.swift", "SigningServer.swift", "DiagnosticsReport.swift",
-                "UITree.swift", "SessionNotices.swift", "SkydiveProtocol.swift",
+                "UITree.swift", "SessionNotices.swift", "SayofaProtocol.swift",
                 "TypingLayout.swift", "ScreenPatch.swift", "FreshInstall.swift"
             ],
             resources: [
@@ -43,9 +43,9 @@ let package = Package(
         .testTarget(name: "CellUseTests", dependencies: ["CellUse"]),
         .testTarget(name: "CellUseTunnelTests", dependencies: ["CellUseTunnel"]),
         .testTarget(
-            name: "PhoneDiveLogicTests",
-            dependencies: ["PhoneDiveLogic"],
-            path: "Tests/PhoneDiveLogicTests"
+            name: "SayofaLogicTests",
+            dependencies: ["SayofaLogic"],
+            path: "Tests/SayofaLogicTests"
         )
     ]
 )

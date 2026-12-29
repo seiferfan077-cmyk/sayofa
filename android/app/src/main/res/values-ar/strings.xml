@@ -1,16 +1,16 @@
 <resources>
-    <string name="app_name">PhoneDive</string>
-    <string name="service_name">تحكم PhoneDive</string>
-    <string name="service_description">يسمح لتطبيق PhoneDive بقراءة الشاشة والتقاط نوافذ التطبيقات والنقر والسحب والتمرير والكتابة عندما تطلب ذلك. لا يعمل شيء حتى تقوم بتشغيل PhoneDive.</string>
-    <string name="notif_service_name">ذاكرة PhoneDive</string>
-    <string name="text_action_label">اسأل PhoneDive</string>
+    <string name="app_name">سيوفة</string>
+    <string name="service_name">تحكم سيوفة</string>
+    <string name="service_description">يسمح لتطبيق سيوفة بقراءة الشاشة والتقاط نوافذ التطبيقات والنقر والسحب والتمرير والكتابة عندما تطلب ذلك. لا يعمل شيء حتى تقوم بتشغيل سيوفة.</string>
+    <string name="notif_service_name">ذاكرة سيوفة</string>
+    <string name="text_action_label">اسأل سيوفة</string>
 
     <!-- Status & Header -->
     <string name="status_active">نشط</string>
     <string name="status_ready">جاهز</string>
     <string name="status_setup">إعداد</string>
     <string name="hero_headline_ready">جاهز متى ما أردت</string>
-    <string name="hero_headline_active">PhoneDive يعمل الآن</string>
+    <string name="hero_headline_active">سيوفة يعمل الآن</string>
     <string name="action_done">تم</string>
 
     <!-- Hero & Quick Run -->
@@ -23,13 +23,13 @@
     <string name="toast_enable_accessibility_first">فعّل إمكانية الوصول أولاً</string>
 
     <!-- Setup Wizard -->
-    <string name="setup_title">إعداد PhoneDive</string>
+    <string name="setup_title">إعداد سيوفة</string>
     <string name="setup_step_of">الخطوة %1$d من %2$d</string>
     <string name="setup_step_mic">السماح بالميكروفون</string>
     <string name="setup_step_ai">اختر الذكاء الاصطناعي</string>
     <string name="setup_step_access">تفعيل التحكم بالهاتف</string>
-    <string name="setup_mic_desc">يستمع PhoneDive لأوامرك الصوتية.</string>
-    <string name="setup_mic_blocked_desc">الميكروفون متوقف لتطبيق PhoneDive. فعّله من إعدادات التطبيق.</string>
+    <string name="setup_mic_desc">يستمع سيوفة لأوامرك الصوتية.</string>
+    <string name="setup_mic_blocked_desc">الميكروفون متوقف لتطبيق سيوفة. فعّله من إعدادات التطبيق.</string>
     <string name="btn_allow_mic">السماح بالميكروفون</string>
     <string name="btn_open_app_settings">فتح إعدادات التطبيق</string>
     <string name="link_type_instead">الكتابة بدل التحدث</string>
@@ -39,38 +39,38 @@
     <string name="hint_paste_gemini_key">الصق مفتاح Gemini API</string>
     <string name="btn_save">حفظ</string>
     <string name="link_get_free_gemini_key">احصل على مفتاح مجاني من Google AI Studio ↗</string>
-    <string name="setup_access_desc">1. اضغط على «تحكم PhoneDive» وفعّل المفتاح.\n2. اضغط «سماح». سيفتح PhoneDive تلقائيًا.</string>
+    <string name="setup_access_desc">1. اضغط على «تحكم سيوفة» وفعّل المفتاح.\n2. اضغط «سماح». سيفتح سيوفة تلقائيًا.</string>
     <string name="btn_open_accessibility">فتح إعدادات إمكانية الوصول</string>
     <string name="setup_step_block">أزل التقييد</string>
-    <string name="setup_block_desc">يقيّد أندرويد التحكم بالهاتف لأن PhoneDive ليس من Google Play. افعل هذا أولًا، ولمرة واحدة فقط.</string>
-    <string name="setup_block_steps">1. اضغط على «تحكم PhoneDive».\n2. أغلق الرسالة وارجع إلى هنا.\n3. يفتح PhoneDive معلومات التطبيق. اضغط القائمة ⋮ في الأعلى.\n4. اضغط «%1$s». قد يطلب هاتفك بصمتك أو رمز PIN.</string>
+    <string name="setup_block_desc">يقيّد أندرويد التحكم بالهاتف لأن سيوفة ليس من Google Play. افعل هذا أولًا، ولمرة واحدة فقط.</string>
+    <string name="setup_block_steps">1. اضغط على «تحكم سيوفة».\n2. أغلق الرسالة وارجع إلى هنا.\n3. يفتح سيوفة معلومات التطبيق. اضغط القائمة ⋮ في الأعلى.\n4. اضغط «%1$s». قد يطلب هاتفك بصمتك أو رمز PIN.</string>
     <string name="setup_block_menu">السماح بالإعدادات المحظورة</string>
-    <string name="setup_block_toast_tap">اضغط «تحكم PhoneDive»، وأغلق الرسالة، ثم ارجع.</string>
+    <string name="setup_block_toast_tap">اضغط «تحكم سيوفة»، وأغلق الرسالة، ثم ارجع.</string>
     <string name="setup_block_toast_menu">اضغط القائمة ⋮ في الأعلى، ثم «%1$s».</string>
     <string name="setup_block_skip_tap">أنهيت 1 و2؟ افتح معلومات التطبيق</string>
     <string name="setup_block_again">ما زال مقيّدًا؟ أزل التقييد مرة أخرى</string>
     <string name="setup_picture_note">قد يختلف شكل هاتفك قليلًا.</string>
-    <string name="update_title">PhoneDive %1$s جاهز</string>
+    <string name="update_title">سيوفة %1$s جاهز</string>
     <string name="update_desc">اضغط «تحديث»، ثم افتح الملف بعد تنزيله واضغط «تحديث» مرة أخرى. تبقى إعداداتك.</string>
     <string name="update_button">تحديث</string>
     <string name="update_none">لديك أحدث نسخة.</string>
     <string name="update_no_answer">تعذّر التحقق الآن. حاول لاحقًا.</string>
     <string name="update_check">النسخة %1$s · تحقق من التحديثات</string>
     <string name="setup_samsung_hint">على هاتف سامسونج، افتح «التطبيقات المثبتة» أولًا.</string>
-    <string name="setup_ai_chatgpt_about">يتحدث معك ويرى شاشتك. سجّل الدخول بخطة ChatGPT تتضمن Skydive، مثل Pro.</string>
+    <string name="setup_ai_chatgpt_about">يتحدث معك ويرى شاشتك. سجّل الدخول بخطة ChatGPT تتضمن سيوفة، مثل Pro.</string>
     <string name="setup_ai_free">مجاني</string>
     <string name="setup_ai_gemini_about">يتحدث معك ويرى شاشتك. يحتاج إلى مفتاح مجاني من Google دون بطاقة بنكية.</string>
     <string name="setup_key_refused">لا تقبل Google هذا المفتاح. انسخ المفتاح كاملًا مرة أخرى.</string>
     <string name="setup_ai_more">خيارات أخرى</string>
     <string name="setup_ai_single">ChatGPT، طلب واحد في كل مرة</string>
-    <string name="setup_ai_single_about">يعمل دون Skydive. تنطبق حدود خطتك.</string>
+    <string name="setup_ai_single_about">يعمل دون سيوفة. تنطبق حدود خطتك.</string>
 
     <!-- Battery & Shortcut Tips -->
-    <string name="battery_tip_title">أبقِ PhoneDive يعمل في الخلفية</string>
+    <string name="battery_tip_title">أبقِ سيوفة يعمل في الخلفية</string>
     <string name="battery_tip_desc">بعض الهواتف توقف التطبيقات في الخلفية لتوفير البطارية. اسمح باستخدام البطارية دون قيود لمنع ذلك.</string>
     <string name="btn_allow">سماح</string>
     <string name="btn_not_now">ليس الآن</string>
-    <string name="shortcut_tip_desc">أضف زر PhoneDive إلى الإعدادات السريعة (اسحب شريط الإشعارات ← تعديل) أو فعّله كمساعد افتراضي.</string>
+    <string name="shortcut_tip_desc">أضف زر سيوفة إلى الإعدادات السريعة (اسحب شريط الإشعارات ← تعديل) أو فعّله كمساعد افتراضي.</string>
 
     <!-- Starter Chips -->
     <string name="starter_open_youtube">افتح يوتيوب</string>
@@ -131,7 +131,7 @@
     <string name="backup_auto">تلقائي (المزوّد التالي الجاهز)</string>
     <string name="backup_off">إيقاف</string>
     <string name="dialog_backup_provider_title">المزوّد الاحتياطي</string>
-    <string name="hint_backup_provider">إذا تعثّر النموذج الرئيسي قبل التنفيذ، يحوّل PhoneDive تلقائياً للاحتياطي.</string>
+    <string name="hint_backup_provider">إذا تعثّر النموذج الرئيسي قبل التنفيذ، يحوّل سيوفة تلقائياً للاحتياطي.</string>
     <string name="switch_native_aec">إلغاء الصدى العتادي (AEC)</string>
     <string name="hint_native_aec">أندرويد 13+: تحدث أثناء تشغيل الفيديو أو الردود الصوتية بدون سماعات.</string>
     <string name="err_add_openrouter_key">أضف مفتاح OpenRouter في الإعدادات.</string>
@@ -232,7 +232,7 @@
     <string name="cap_macro">إعادة تشغيل الروتينات</string>
     <string name="cap_brain">الإشعارات والحافظة</string>
     <string name="cap_fast_capture">التقاط شاشة سريع 30 إطار/ث (MediaProjection)</string>
-    <string name="hint_fast_capture">مشاركة شاشة اختيارية عبر المعالج الرسومي لكل المزوّدين (~5 مللي ثانية بدون وميض). يستخدمها Skydive تلقائياً.</string>
+    <string name="hint_fast_capture">مشاركة شاشة اختيارية عبر المعالج الرسومي لكل المزوّدين (~5 مللي ثانية بدون وميض). يستخدمها سيوفة تلقائياً.</string>
     <string name="hint_speech_languages">لغات النطق (en-US,ar-JO)</string>
     <string name="label_routines">الروتينات</string>
     <string name="hint_name">الاسم</string>
@@ -295,7 +295,7 @@
     <string name="risk_send_message">إرسال الرسالة</string>
     <string name="risk_call_fmt">الاتصال بـ %1$s</string>
     <string name="toast_paused_in_settings">توقفت الخدمة مؤقتاً في الإعدادات وستعود تلقائياً.</string>
-    <string name="toast_turn_on_controls_first">فعّل تحكم PhoneDive أولاً.</string>
+    <string name="toast_turn_on_controls_first">فعّل تحكم سيوفة أولاً.</string>
 
     <!-- Action Step Verbs -->
     <string name="step_tap">ضغط</string>
@@ -327,16 +327,16 @@
     <string name="step_with_target_fmt">%1$s «%2$s»</string>
 
     <!-- Foreground Notification, Tile, Widget & Voice -->
-    <string name="notif_channel_session">جلسة PhoneDive</string>
-    <string name="notif_listening_title">PhoneDive يستمع</string>
+    <string name="notif_channel_session">جلسة سيوفة</string>
+    <string name="notif_listening_title">سيوفة يستمع</string>
     <string name="notif_listening_text">تحدث في أي وقت. اضغط إنهاء للإيقاف.</string>
     <string name="notif_action_end">إنهاء</string>
     <string name="tile_set_up">إعداد</string>
     <string name="tile_active">نشط</string>
     <string name="tile_tap_to_talk">اضغط للتحدث</string>
-    <string name="widget_ask_phonedive">اسأل PhoneDive</string>
+    <string name="widget_ask_sayofa">اسأل سيوفة</string>
     <string name="voice_gemini_failed">فشل التحويل الصوتي في Gemini. سيتم استخدام صوت النظام مؤقتاً.</string>
-    <string name="voice_mic_missing">صلاحية الميكروفون مفقودة. اسمح بالميكروفون في PhoneDive.</string>
+    <string name="voice_mic_missing">صلاحية الميكروفون مفقودة. اسمح بالميكروفون في سيوفة.</string>
 
     <!-- Local Tools -->
     <string name="local_battery_fmt">البطارية %1$d%%</string>
@@ -356,15 +356,15 @@
     <string name="live_minimal">سريع</string>
     <string name="live_low">خفيف</string>
     <string name="live_medium">متوسط</string>
-    <string name="skydive_desktop">دليل Skydive لأجهزة Mac وWindows ↗</string>
-    <string name="provider_tag_skydive_webrtc">ChatGPT WebRTC</string>
-    <string name="skydive_sign_in">ربط ChatGPT لـ Skydive</string>
-    <string name="skydive_reconnect">إعادة ربط Skydive</string>
-    <string name="skydive_opening">جاري فتح تسجيل دخول ChatGPT لـ Skydive…</string>
-    <string name="skydive_signed_in">تم الاتصال بـ Skydive</string>
-    <string name="skydive_sign_in_required">اربط حساب ChatGPT ضمن خيار Skydive في الإعدادات أولاً.</string>
-    <string name="skydive_note">يتصل مباشرة بـ OpenAI Skydive عبر WebRTC (نفس بروتوكول Mobile Dive). يتطلب حساب ChatGPT يدعم Skydive (Pro أو Business Premium أو تجربة Plus).</string>
-    <string name="skydive_status_connecting">جاري الاتصال بـ Skydive…</string>
+    <string name="sayofa_desktop">دليل سيوفة لأجهزة Mac وWindows ↗</string>
+    <string name="provider_tag_sayofa_webrtc">ChatGPT WebRTC</string>
+    <string name="sayofa_sign_in">ربط ChatGPT لـ سيوفة</string>
+    <string name="sayofa_reconnect">إعادة ربط سيوفة</string>
+    <string name="sayofa_opening">جاري فتح تسجيل دخول ChatGPT لـ سيوفة…</string>
+    <string name="sayofa_signed_in">تم الاتصال بـ سيوفة</string>
+    <string name="sayofa_sign_in_required">اربط حساب ChatGPT ضمن خيار سيوفة في الإعدادات أولاً.</string>
+    <string name="sayofa_note">يتصل مباشرة بـ OpenAI سيوفة عبر WebRTC (نفس بروتوكول Mobile Dive). يتطلب حساب ChatGPT يدعم سيوفة (Pro أو Business Premium أو تجربة Plus).</string>
+    <string name="sayofa_status_connecting">جاري الاتصال بـ سيوفة…</string>
     <string name="practice_first">افتح الآلة الحاسبة واضغط ٨ × ٧ ثم يساوي</string>
     <string name="practice_next">الآن أضف ٤</string>
     <string name="practice_hint">ابدأ جلسة. قل الطلب الأول أو اكتبه وتأكد من ظهور ٥٦. جرّب الطلب التالي وتأكد من ظهور ٦٠. عد إلى هنا واضغط إيقاف.</string>
@@ -372,7 +372,7 @@
     <string name="privacy_live">تتلقى OpenAI الشاشة المشتركة بما فيها الإشعارات الظاهرة والصوت الذي تشاركه. أوقف الجلسة قبل فتح محتوى خاص.</string>
     <string name="privacy_turn">قد يتلقى المزوّد المختار طلباتك ومحتوى الشاشة والإشعارات الظاهرة وصوتك عند مشاركته. أوقف الجلسة قبل فتح محتوى خاص.</string>
     <string name="setup_help">المساعدة والتشخيص</string>
-    <string name="setup_help_body">• رُفض الحساب أو وصل للحد؟ بدّل إلى مساعد آخر في الإعدادات.\n• توقفت مشاركة الشاشة؟ افتح قفل الهاتف وابدأ مجددًا.\n• تعذّر الصوت؟ اسمح بالميكروفون أو اختر الكتابة فقط.\n• لا تعمل النقرات؟ أعد تفعيل تحكم PhoneDive في إمكانية الوصول.</string>
+    <string name="setup_help_body">• رُفض الحساب أو وصل للحد؟ بدّل إلى مساعد آخر في الإعدادات.\n• توقفت مشاركة الشاشة؟ افتح قفل الهاتف وابدأ مجددًا.\n• تعذّر الصوت؟ اسمح بالميكروفون أو اختر الكتابة فقط.\n• لا تعمل النقرات؟ أعد تفعيل تحكم سيوفة في إمكانية الوصول.</string>
     <string name="test_uncertain">تعذر التحقق من النقرة. أبقِ الهدف ظاهرًا وحاول مجددًا.</string>
     <string name="test_title">اختبر نقرة واحدة</string>
     <string name="test_note">أبقِ الهدف ظاهرًا. سينقر عليه التطبيق مرة واحدة على هذا الهاتف دون حساب ذكاء اصطناعي.</string>
@@ -385,12 +385,12 @@
     <string name="share_stopped">توقفت مشاركة الشاشة فانتهت الجلسة.</string>
     <string name="quiet_ended">انتهت الجلسة بعد دقيقتين من الهدوء.</string>
     <string name="allow_screens">استخدام لقطات شاشة متقطعة</string>
-    <string name="allow_screens_hint">عند البدء من اختصار دون مشاركة مباشرة، يمكن للتطبيق إرسال لقطات شاشة إلى Skydive باستخدام تسهيلات الاستخدام. هل تسمح بذلك لجلسات الاختصار القادمة؟</string>
+    <string name="allow_screens_hint">عند البدء من اختصار دون مشاركة مباشرة، يمكن للتطبيق إرسال لقطات شاشة إلى سيوفة باستخدام تسهيلات الاستخدام. هل تسمح بذلك لجلسات الاختصار القادمة؟</string>
     <string name="help_preview">معاينة تفاصيل الدعم</string>
     <string name="help_copy">نسخ التفاصيل</string>
     <string name="test_repeat">اختبار النقر</string>
     <string name="test_visible">مرّر حتى يظهر الهدف بالكامل ثم أعد المحاولة.</string>
-    <string name="switch_quiet_auto_end">إنهاء جلسة Skydive الهادئة</string>
+    <string name="switch_quiet_auto_end">إنهاء جلسة سيوفة الهادئة</string>
     <string name="hint_quiet_auto_end">بعد دقيقتين دون استخدام تنتهي الجلسة وتتوقف مشاركة الشاشة.</string>
     <string name="switch_yolo_mode">وضع YOLO (تخطي التأكيدات)</string>
     <string name="hint_yolo_mode">تنفيذ جميع الأوامر مباشرة دون إظهار نافذة التأكيد (نعم/لا).</string>
@@ -409,7 +409,7 @@
     <string name="fault_pd62_title">الميكروفون غير متاح</string>
     <string name="fault_pd62_steps">انتقل إلى الكتابة فقط الآن أو فعّل الميكروفون في إعدادات التطبيق.</string>
     <string name="fault_pd63_title">تعذّر التحكم بالهاتف</string>
-    <string name="fault_pd63_steps">أعد تفعيل تحكم PhoneDive في إمكانية الوصول وكرّر اختبار النقر.</string>
+    <string name="fault_pd63_steps">أعد تفعيل تحكم سيوفة في إمكانية الوصول وكرّر اختبار النقر.</string>
     <string name="fault_pd64_title">تعذر الاتصال بـ %1$s</string>
     <string name="fault_pd64_steps">تحقق من الإنترنت وحاول مجددًا أو بدّل المساعد.</string>
     <string name="fault_pd65_title">تم الوصول إلى حد %1$s</string>
@@ -429,14 +429,14 @@
     <string name="sheet_opening">جارٍ فتح تسجيل الدخول…</string>
     <string name="tile_tip">أضف زر بدء بضغطة واحدة</string>
     <string name="mic_smart_name">اضغط للتحدث</string>
-    <string name="mic_live_about">تحدّث في أي وقت. يبقى PhoneDive مستمعًا.</string>
+    <string name="mic_live_about">تحدّث في أي وقت. يبقى سيوفة مستمعًا.</string>
     <string name="mic_smart_about">اضغط الكرة أو استمر بالضغط على خفض الصوت للتحدث.</string>
     <string name="mic_wake_about">قل «Hey Jarvis» للبدء.</string>
     <string name="mic_type_about">يبقى الميكروفون متوقفًا.</string>
     <string name="confirm_ask">اسألني أولًا</string>
     <string name="confirm_ask_about">توافق على الإجراءات الحساسة قبل تنفيذها.</string>
     <string name="confirm_yolo_about">ينفّذ كل شيء دون أن يسألك.</string>
-    <string name="about_skydive">يرى شاشتك مباشرة ويتحدث معك عبر حسابك في ChatGPT.</string>
+    <string name="about_sayofa">يرى شاشتك مباشرة ويتحدث معك عبر حسابك في ChatGPT.</string>
     <string name="about_gemini_live">محادثة صوتية مباشرة من Google.</string>
     <string name="about_openai_realtime">محادثة صوتية مباشرة بمفتاح OpenAI.</string>
     <string name="about_chatgpt">مهام خطوة بخطوة ضمن اشتراكك في ChatGPT.</string>

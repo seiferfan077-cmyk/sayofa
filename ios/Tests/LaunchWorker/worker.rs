@@ -59,7 +59,7 @@ async fn connection_reuse_and_timeout() {
     let worker = tokio::spawn(serve(tcp::handle::AdapterHandle, RsdHandshake));
     tokio::task::yield_now().await;
     for target in [1, 2, 3, 1] {
-        let id = skydive_launch_begin(target);
+        let id = sayofa_launch_begin(target);
         assert_ne!(id, 0);
         tokio::task::yield_now().await;
         if target == 3 {
@@ -68,7 +68,7 @@ async fn connection_reuse_and_timeout() {
             tokio::task::yield_now().await;
         }
         assert_eq!(
-            skydive_launch_poll(id, true),
+            sayofa_launch_poll(id, true),
             if target == 3 { -4 } else { 1 }
         );
     }
@@ -76,5 +76,5 @@ async fn connection_reuse_and_timeout() {
     assert_eq!(CONNECTIONS.load(SeqCst), 2);
     worker.abort();
     let _ = worker.await;
-    assert!(!skydive_launch_available());
+    assert!(!sayofa_launch_available());
 }

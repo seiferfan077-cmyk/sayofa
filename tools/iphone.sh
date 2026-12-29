@@ -11,18 +11,18 @@
 #   tools/iphone.sh button home|lock|...   Press a hardware button.
 #   tools/iphone.sh launch BUNDLE_ID       Launch an app.
 #   tools/iphone.sh apps                   List the installed apps.
-#   tools/iphone.sh log SECONDS [FILTER]   Device log for SECONDS (default filter: PhoneDive).
+#   tools/iphone.sh log SECONDS [FILTER]   Device log for SECONDS (default filter: Sayofa).
 #   tools/iphone.sh pd "run open the App Store" ["do home" …]
-#                                          Send commands to PhoneDive (debug build). It runs them through
+#                                          Send commands to Sayofa (debug build). It runs them through
 #                                          its own session, which owns touch while it is connected.
-#   tools/iphone.sh pdlog [prev] [file]    Copy the PhoneDive log file (this run, or the run before) to the Mac.
+#   tools/iphone.sh pdlog [prev] [file]    Copy the Sayofa log file (this run, or the run before) to the Mac.
 #   tools/iphone.sh pdtrace [prev] [dir]   Copy the trace folder: each frame sent to the model and each full tool call and result.
 #
 # Environment: IPHONE_UDID (default: the first connected iPhone), IPHONE_W / IPHONE_H in points.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$ROOT/ios/.build/phonedive-native/Vendor/idevice"
+SRC="$ROOT/ios/.build/sayofa-native/Vendor/idevice"
 BIN="$SRC/target/release/idevice-tools"
 cmd="${1:-}"; shift || true
 if [[ ! -x "$BIN" ]] && [[ "$cmd" != "pd" && "$cmd" != "pdlog" && "$cmd" != "pdtrace" && -n "$cmd" ]]; then
@@ -32,10 +32,10 @@ fi
 
 UDID="${IPHONE_UDID:-$(xcrun devicectl list devices 2>/dev/null | awk '/iPhone/ && /available|connected/ { for (i=1;i<=NF;i++) if ($i ~ /^[0-9A-F]{8}-[0-9A-F]{16}$/) { print $i; exit } }')}"
 [[ -n "$UDID" ]] || { echo "No iPhone found. Set IPHONE_UDID." >&2; exit 1; }
-if [[ -z "${PHONEDIVE_BUNDLE:-}" && -f "$ROOT/ios/Config/Local.xcconfig" ]]; then
-  PHONEDIVE_BUNDLE="$(awk -F'=' '/^[[:space:]]*PHONEDIVE_BUNDLE_ID[[:space:]]*=/{gsub(/[[:space:]]/,"",$2); print $2; exit}' "$ROOT/ios/Config/Local.xcconfig")"
+if [[ -z "${SAYOFA_BUNDLE:-}" && -f "$ROOT/ios/Config/Local.xcconfig" ]]; then
+  SAYOFA_BUNDLE="$(awk -F'=' '/^[[:space:]]*SAYOFA_BUNDLE_ID[[:space:]]*=/{gsub(/[[:space:]]/,"",$2); print $2; exit}' "$ROOT/ios/Config/Local.xcconfig")"
 fi
-BUNDLE="${PHONEDIVE_BUNDLE:-com.example.phonedive}"
+BUNDLE="${SAYOFA_BUNDLE:-com.example.sayofa}"
 W="${IPHONE_W:-440}"
 H="${IPHONE_H:-956}"
 T=(timeout 40 "$BIN" --udid "$UDID")
@@ -60,7 +60,7 @@ case "$cmd" in
   launch) "${T[@]}" app_service launch "$1" ;;
   apps)  "${T[@]}" app_service list ;;
   log)
-    secs="${1:-10}"; filter="${2:-PhoneDive}"
+    secs="${1:-10}"; filter="${2:-Sayofa}"
     timeout "$secs" "$BIN" --udid "$UDID" syslog_relay 2>/dev/null | grep --line-buffered -- "$filter" || true
     ;;
   pd)
@@ -69,7 +69,7 @@ case "$cmd" in
     xcrun devicectl device copy to --device "$UDID" --domain-type appDataContainer \
       --domain-identifier "$BUNDLE" \
       --source "$tmp/debug/cmd.txt" --destination Documents/debug/cmd.txt -q
-    xcrun devicectl device notification post --device "$UDID" --name app.phonedive.debug -q
+    xcrun devicectl device notification post --device "$UDID" --name com.sayofa.assistant.debug -q
     rm -rf "$tmp"
     ;;
   pdtrace)
@@ -84,8 +84,8 @@ case "$cmd" in
     echo "$(ls "$out" | wc -l | tr -d ' ') files in $out"
     ;;
   pdlog)
-    # Copies the PhoneDive log file (this run, or "prev" for the run before) and prints its end.
-    name="phonedive.log"; [ "${1:-}" = "prev" ] && name="phonedive.prev.log"
+    # Copies the Sayofa log file (this run, or "prev" for the run before) and prints its end.
+    name="sayofa.log"; [ "${1:-}" = "prev" ] && name="sayofa.prev.log"
     out="${2:-./$name}"
     xcrun devicectl device copy from --device "$UDID" --domain-type appDataContainer \
       --domain-identifier "$BUNDLE" \

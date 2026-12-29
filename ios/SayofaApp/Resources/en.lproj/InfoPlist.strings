@@ -1,0 +1,5 @@
+/* Sayofa — en */
+"CFBundleDisplayName" = "Sayofa";
+"NSMicrophoneUsageDescription" = "Sayofa listens to your voice commands and conversations when you start a session.";
+"NSSpeechRecognitionUsageDescription" = "Sayofa uses on-device speech recognition as an offline fallback when no Gemini key or network is available.";
+"NSLocalNetworkUsageDescription" = "Sayofa uses the local network and embedded loopback tunnel to pair with and control this iPhone on-device.";

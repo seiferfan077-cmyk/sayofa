@@ -1,8 +1,8 @@
 import Foundation
 
 /// Renewable dead-app lease for the embedded local packet tunnel.
-/// While PhoneDive is alive it renews this lease once a minute via `sendProviderMessage`.
-/// If PhoneDive crashes or is force-quit by iOS, the tunnel shuts itself down when the
+/// While Sayofa is alive it renews this lease once a minute via `sendProviderMessage`.
+/// If Sayofa crashes or is force-quit by iOS, the tunnel shuts itself down when the
 /// lease expires instead of staying orphaned in the system VPN bar indefinitely.
 public struct TunnelLease: Sendable, Equatable {
     public static let defaultLifetime: Duration = .seconds(900)

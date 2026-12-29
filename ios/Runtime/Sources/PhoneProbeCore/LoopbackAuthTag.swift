@@ -3,7 +3,7 @@ import Foundation
 /// Computes the 6-byte SipHash-2-4 discovery authentication tag expected by
 /// Apple's Remote Pairing protocol (`idevice::remote_pairing::compute_auth_tag`).
 ///
-/// Using the saved peer alternate IRK from Keychain lets PhoneDive authenticate
+/// Using the saved peer alternate IRK from Keychain lets Sayofa authenticate
 /// directly against `10.7.0.1:49152` over the embedded loopback tunnel without
 /// blocking on Wi-Fi mDNS / Bonjour resolution. Pair Verify remains the full
 /// cryptographic authentication boundary.
