@@ -189,12 +189,12 @@
     <string name="label_listening">Listening</string>
     <string name="mic_smart">Smart</string>
     <string name="mic_smart_full">Smart PTT</string>
-    <string name="mic_wake">Hey Jarvis</string>
+    <string name="mic_wake">يا سيوفة</string>
     <string name="mic_live">Live</string>
     <string name="mic_live_full">Hands-Free</string>
     <string name="mic_type">Type</string>
     <string name="mic_type_full">Type Only</string>
-    <string name="mic_hint_wake">Offline \"Hey Jarvis\" wake word · 0 cloud audio until triggered</string>
+    <string name="mic_hint_wake">On-device wake word «يا سيوفة» · no audio leaves the phone until it hears you</string>
     <string name="mic_hint_live">Always listening with noise gate</string>
     <string name="mic_hint_type">Mic muted · tap orb to type</string>
     <string name="mic_hint_smart">Mic off at rest · tap orb or hold Vol−</string>
@@ -260,11 +260,11 @@
     <string name="hint_follow_up">Follow up…</string>
     <string name="btn_send">Send</string>
     <string name="overlay_mode_smart">Mode: Smart</string>
-    <string name="overlay_mode_wake">Mode: Hey Jarvis</string>
+    <string name="overlay_mode_wake">Mode: يا سيوفة</string>
     <string name="overlay_mode_live">Mode: Live</string>
     <string name="overlay_mode_type">Mode: Type</string>
     <string name="overlay_chip_smart">Smart</string>
-    <string name="overlay_chip_wake">Jarvis</string>
+    <string name="overlay_chip_wake">يا سيوفة</string>
     <string name="overlay_chip_live">Live</string>
     <string name="overlay_chip_type">Type</string>
     <string name="hint_type_command">Type a command…</string>
@@ -431,7 +431,7 @@
     <string name="mic_smart_name">Tap to talk</string>
     <string name="mic_live_about">Talk any time. Sayofa keeps listening.</string>
     <string name="mic_smart_about">Tap the orb or hold Volume down to talk.</string>
-    <string name="mic_wake_about">Say “Hey Jarvis” to start.</string>
+    <string name="mic_wake_about">Say «يا سيوفة» to start.</string>
     <string name="mic_type_about">The microphone stays off.</string>
     <string name="confirm_ask">Ask first</string>
     <string name="confirm_ask_about">You approve sensitive actions before they run.</string>

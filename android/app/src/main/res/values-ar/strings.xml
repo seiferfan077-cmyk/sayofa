@@ -189,12 +189,12 @@
     <string name="label_listening">الاستماع</string>
     <string name="mic_smart">ذكي</string>
     <string name="mic_smart_full">ضغط ذكي</string>
-    <string name="mic_wake">Hey Jarvis</string>
+    <string name="mic_wake">يا سيوفة</string>
     <string name="mic_live">مباشر</string>
     <string name="mic_live_full">استماع مستمر</string>
     <string name="mic_type">كتابة</string>
     <string name="mic_type_full">كتابة فقط</string>
-    <string name="mic_hint_wake">كلمة تنبيه محلية \"Hey Jarvis\" · بدون إرسال صوت حتى النداء</string>
+    <string name="mic_hint_wake">كلمة التنبيه «يا سيوفة» شغالة على الجهاز · مفيش صوت بيخرج من التليفون قبل ما يسمعك</string>
     <string name="mic_hint_live">استماع مستمر مع عزل الضوضاء</string>
     <string name="mic_hint_type">الميكروفون مكتوم · اضغط الكرة للكتابة</string>
     <string name="mic_hint_smart">الميكروفون متوقف عند الراحة · اضغط الكرة أو استمر بزر خفض الصوت</string>
@@ -260,11 +260,11 @@
     <string name="hint_follow_up">متابعة…</string>
     <string name="btn_send">إرسال</string>
     <string name="overlay_mode_smart">الوضع: ذكي</string>
-    <string name="overlay_mode_wake">الوضع: Hey Jarvis</string>
+    <string name="overlay_mode_wake">الوضع: يا سيوفة</string>
     <string name="overlay_mode_live">الوضع: مباشر</string>
     <string name="overlay_mode_type">الوضع: كتابة</string>
     <string name="overlay_chip_smart">ذكي</string>
-    <string name="overlay_chip_wake">Jarvis</string>
+    <string name="overlay_chip_wake">يا سيوفة</string>
     <string name="overlay_chip_live">مباشر</string>
     <string name="overlay_chip_type">كتابة</string>
     <string name="hint_type_command">اكتب أمراً…</string>
@@ -431,7 +431,7 @@
     <string name="mic_smart_name">اضغط للتحدث</string>
     <string name="mic_live_about">اتكلم في أي وقت. سيوفة بيفضل بيسمع.</string>
     <string name="mic_smart_about">اضغط الكرة أو استمر بالضغط على خفض الصوت للتحدث.</string>
-    <string name="mic_wake_about">قل «Hey Jarvis» للبدء.</string>
+    <string name="mic_wake_about">قول «يا سيوفة» للبدء.</string>
     <string name="mic_type_about">يبقى الميكروفون متوقفًا.</string>
     <string name="confirm_ask">اسألني أولًا</string>
     <string name="confirm_ask_about">توافق على الإجراءات الحساسة قبل تنفيذها.</string>

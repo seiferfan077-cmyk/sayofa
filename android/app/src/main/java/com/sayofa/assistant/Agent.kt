@@ -904,6 +904,9 @@ class Agent(private val svc: AgentService) {
         }
     }
 
+    private var lastActStamp: String? = null
+    private var repeatedNoChange = 0
+
     private fun providerDisplayName(): String = when (prefs.provider) {
         "sayofa" -> "Sayofa"
         "gemini_live" -> "Gemini Live"
@@ -1207,13 +1210,47 @@ class Agent(private val svc: AgentService) {
         svc.overlay.state(AgentState.ACTING)
         svc.overlay.detail(step(cmd, obs))
         if (cmd.verb == "scroll") lastScroll = cmd.raw
-        val out = svc.executor.run(cmd, obs, allowSensitive = allowSensitive)
-        // Verification after the act: the visible change is the proof, or the log says "not sure" and names the gap.
-        val afterObs = runCatching {
+        var out = svc.executor.run(cmd, obs, allowSensitive = allowSensitive)
+        suspend fun snapshot(): Observation? = runCatching {
             svc.awaitIdle(quietMs = 160, maxMs = 700)
             svc.screen.tree(forceFresh = true)
         }.getOrNull()
-        val proof = if (afterObs != null) ActionProof.of(cmd, obs, afterObs, out.ok) else ActionProof.line(cmd.verb, out.ok, false, "")
+        // Verification after the act: the visible change is the proof, or the log says "not sure" and names the gap.
+        var afterObs = snapshot()
+        var proof = if (afterObs != null) ActionProof.of(cmd, obs, afterObs, out.ok) else ActionProof.line(cmd.verb, out.ok, false, "")
+
+        // A tap that changed nothing is usually a missed tap: the control moved, or the first frame was stale.
+        // Retry it once on the fresh screen. Never for a send, a typed message or a risky control.
+        val sendOrRisky = cmd.verb in setOf("whatsapp", "sms", "mail", "call") ||
+            (cmd.text ?: "").lowercase().let { it.contains("send") || it.contains("إرسال") || it.contains("ارسال") }
+        if (cmd.verb == "tap" && !sendOrRisky && (!out.ok || proof.startsWith("not sure")) && afterObs != null) {
+            val label = cmd.ref?.let { obs.element(it)?.label }?.takeIf { it.isNotBlank() }
+            val again = (label?.let { afterObs!!.findByLabel(it) } ?: cmd.ref?.let { afterObs!!.element(it) })
+                ?.takeIf { "disabled" !in it.flags }
+            if (again != null) {
+                val retryCmd = Cmd("tap", ref = again.id, raw = "tap #${again.id}")
+                val retryOut = svc.executor.run(retryCmd, afterObs!!)
+                val retryObs = snapshot()
+                val retryProof = if (retryObs != null) ActionProof.of(retryCmd, afterObs!!, retryObs, retryOut.ok)
+                                  else ActionProof.line("tap", retryOut.ok, false, "")
+                task.log += "retried the tap once -> ${retryOut.note} · $retryProof"
+                if (retryOut.ok && !retryProof.startsWith("not sure")) {
+                    out = retryOut
+                    afterObs = retryObs
+                    proof = retryProof
+                }
+            }
+        }
+
+        // Loop breaker: the same action three times with no visible change means the approach is wrong, not the tap.
+        val stamp = cmd.verb + "|" + (cmd.ref ?: -1) + "|" + (cmd.text ?: "") + "|" + (afterObs?.fingerprint ?: 0)
+        repeatedNoChange = if (stamp == lastActStamp) repeatedNoChange + 1 else 0
+        lastActStamp = stamp
+        if (repeatedNoChange >= 2) {
+            proof = "stuck: the same action made no visible change three times; change the approach, do not repeat it"
+            repeatedNoChange = 0
+        }
+
         task.log += "${cmd.raw} -> ${out.note} · $proof"
         lastTaskSummary = "${cmd.raw} -> ${out.note} · $proof"
         if (out.ok) {

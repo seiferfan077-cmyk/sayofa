@@ -17,8 +17,8 @@ android {
         applicationId = "com.sayofa.assistant"
         minSdk = 30
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.1.3"
+        versionCode = 16
+        versionName = "1.2.0"
         // Phones only. The x86 libraries are for emulators and added more than 110 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         buildConfigField("String", "SEED_GEMINI_KEY", "\"${localStr("sayofa.gemini.key")}\"")
@@ -28,6 +28,8 @@ android {
     packaging {
         jniLibs.useLegacyPackaging = true
         dex.useLegacyPackaging = true
+        // sherpa-onnx ships an x86 onnxruntime that clashes with the one we depend on; the app is arm-only anyway.
+        jniLibs.excludes += "lib/x86/libonnxruntime.so"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -65,6 +67,8 @@ dependencies {
     implementation("androidx.browser:browser:1.10.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+    // كشف كلمة التنبيه «يا سيوفة» على الجهاز (sherpa-onnx، Apache-2.0، بيربط onnxruntime جواه).
+    implementation(files("libs/sherpa-onnx-static-link-onnxruntime-2.0.4.aar"))
     implementation("io.getstream:stream-webrtc-android:1.3.10")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
