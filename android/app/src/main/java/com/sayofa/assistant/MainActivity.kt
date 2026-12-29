@@ -53,6 +53,9 @@ import kotlinx.coroutines.withContext
  * Sunlit Sky & Origami Control Hub combining Mobile Dive's airy gradients and glass craft
  * with Sayofa's own App Icon sky-blue, sunlit gold, and coral-amber styling.
  */
+/** Set by the Quick Settings tile when the app has to be opened before a session can start. */
+const val EXTRA_START_SESSION = "com.sayofa.assistant.START_SESSION"
+
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var memory: Memory
@@ -803,6 +806,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         if (!dataSyncedOnce) { dataSyncedOnce = true; syncDataChannel() }
+        if (intent?.getBooleanExtra(EXTRA_START_SESSION, false) == true) {
+            intent?.removeExtra(EXTRA_START_SESSION)
+            AgentService.instance?.startSession(listenNow = true)
+        }
         super.onResume()
         AgentService.onStateChanged = { runOnUiThread { refresh() } }
         memory.load()

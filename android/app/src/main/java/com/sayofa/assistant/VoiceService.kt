@@ -17,31 +17,28 @@ class VoiceService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         projectionFgsReady.value = false
         super.onDestroy()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_END) {
-            AgentService.instance?.endSession("notification")
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_END -> {
+                AgentService.instance?.endSession("notification")
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_CONTINUE -> {
+                // Tapped "keep listening" in the notch: start listening right away, without opening the app.
+                AgentService.instance?.startSession(listenNow = true)
+                SessionNotify.post(this, AgentState.LISTENING)
+                return START_STICKY
+            }
         }
-        val res = Strings.of(this, Prefs(this))
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, res.getString(R.string.notif_channel_session), NotificationManager.IMPORTANCE_LOW)
-        )
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val end = PendingIntent.getService(this, 1, Intent(this, VoiceService::class.java).setAction(ACTION_END), PendingIntent.FLAG_IMMUTABLE)
-        val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.sayofa_mark_monochrome)
-            .setContentTitle(res.getString(R.string.notif_listening_title))
-            .setContentText(res.getString(R.string.notif_listening_text))
-            .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, res.getString(R.string.notif_action_end), end).build())
-            .setOngoing(true)
-            .build()
+        instance = this
+        SessionNotify.channel(this)
+        val notification = SessionNotify.build(this, AgentService.instance?.state ?: AgentState.IDLE)
         val wantProjection = intent?.getBooleanExtra(EXTRA_WITH_PROJECTION, false) == true
         val hasMic = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
         var fgType = 0
@@ -71,7 +68,15 @@ class VoiceService : Service() {
 
     companion object {
         const val CHANNEL = "session"
-        const val ACTION_END = "com.sayofa.assistant.END"
+        const val ACTION_END = SessionNotify.ACTION_END
+        const val ACTION_CONTINUE = SessionNotify.ACTION_CONTINUE
+        @Volatile private var instance: VoiceService? = null
+
+        /** Called whenever the session state changes, so the notch line follows what Sayofa is doing. */
+        fun updateState(state: AgentState?, detail: String? = null) {
+            val ctx = instance ?: return
+            SessionNotify.post(ctx, state, detail)
+        }
         const val EXTRA_WITH_PROJECTION = "with_projection"
         val projectionFgsReady = MutableStateFlow(false)
 

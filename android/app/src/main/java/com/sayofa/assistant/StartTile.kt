@@ -13,7 +13,11 @@ class StartTile : TileService() {
     override fun onClick() {
         val svc = AgentService.instance
         if (svc == null) {
-            val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // The accessibility service is not connected yet, so the app is the only way in. It opens with
+            // the session already asked for, so the tap still ends with Sayofa listening.
+            val intent = Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(EXTRA_START_SESSION, true)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
             } else {

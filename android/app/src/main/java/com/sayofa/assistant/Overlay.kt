@@ -588,6 +588,8 @@ class Overlay(private val svc: AgentService) {
 
     fun state(s: AgentState) = main.post {
         if ((pending ?: pill.state) == s) return@post
+        // The notch line follows the session, so the user can read the state without opening anything.
+        VoiceService.updateState(s)
         pending = s
         main.removeCallbacks(applyPending)
         val wait = lastChange + MIN_DWELL_MS - SystemClock.uptimeMillis()

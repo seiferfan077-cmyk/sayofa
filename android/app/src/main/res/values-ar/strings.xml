@@ -481,4 +481,12 @@
     <string name="update_failed">التنزيل ما كملش. جرّب تاني.</string>
     <string name="update_no_checksum">الإصدار ده ما اتنشرش معاه بصمة تحقق، فمش هيتثبّت.</string>
     <string name="update_bad_checksum">الملف اللي نزل مش مطابق لبصمة التحقق، فاتمسح ومفيش حاجة اتثبّتت.</string>
+    <string name="notif_state_wake">مستني «يا سيوفة»</string>
+    <string name="notif_state_listening">بيسمعك</string>
+    <string name="notif_state_thinking">بيفكر</string>
+    <string name="notif_state_acting">بيشتغل على الشاشة</string>
+    <string name="notif_state_waiting">مستني ردك</string>
+    <string name="notif_state_recording">بيسجّل</string>
+    <string name="notif_state_idle">الجلسة شغالة</string>
+    <string name="notif_action_continue">كمّل السماع</string>
 </resources>

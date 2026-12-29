@@ -39,6 +39,9 @@ class AgentService : AccessibilityService(), Voice.Listener {
     lateinit var screen: Screen
     lateinit var executor: Executor
     lateinit var overlay: Overlay
+
+    /** What the session is doing right now, for the notch line and the tile. */
+    val state: AgentState get() = if (::overlay.isInitialized) overlay.state else AgentState.IDLE
     lateinit var voice: Voice
     lateinit var wake: WakeWord
     lateinit var agent: Agent

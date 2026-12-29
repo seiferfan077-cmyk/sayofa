@@ -481,4 +481,12 @@
     <string name="update_failed">The download did not finish. Try again.</string>
     <string name="update_no_checksum">This release has no published fingerprint, so it was not installed.</string>
     <string name="update_bad_checksum">The downloaded file did not match the published fingerprint. It was deleted and nothing was installed.</string>
+    <string name="notif_state_wake">Waiting for «يا سيوفة»</string>
+    <string name="notif_state_listening">Listening to you</string>
+    <string name="notif_state_thinking">Thinking</string>
+    <string name="notif_state_acting">Working on the screen</string>
+    <string name="notif_state_waiting">Waiting for your answer</string>
+    <string name="notif_state_recording">Recording</string>
+    <string name="notif_state_idle">Session on</string>
+    <string name="notif_action_continue">Keep listening</string>
 </resources>
