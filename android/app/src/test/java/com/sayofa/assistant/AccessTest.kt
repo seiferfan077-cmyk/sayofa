@@ -36,4 +36,32 @@ class AccessTest {
         assertEquals(pkg to ".AgentService", Access.split(" $pkg/.AgentService "))
         assertEquals(pkg to "", Access.split(pkg))
     }
+
+    @Test fun theShortFormTheFrameworkWritesIsFound() {
+        // AccessibilityManagerService writes the list with ComponentName.flattenToShortString(),
+        // so a release build's service is stored as pkg/.AgentService, never as pkg/pkg.AgentService.
+        assertTrue(Access.listedIn("$pkg/.AgentService", pkg, cls))
+    }
+
+    @Test fun aClassInOurOwnSubpackageIsFound() {
+        assertTrue(Access.listedIn("$pkg/$pkg.core.AgentService", pkg, cls))
+        assertTrue(Access.listedIn("$pkg/core.AgentService", pkg, cls))
+    }
+
+    @Test fun aDecoratedNameInOurOwnPackageIsFound() {
+        // No ROM is known to write these, but the package already matched, so tolerating them is free.
+        assertTrue(Access.listedIn("$pkg/$pkg.AgentService\$Inner", pkg, cls))
+        assertTrue(Access.listedIn("$pkg/AgentService2", pkg, cls))
+        assertTrue(Access.listedIn("$pkg/.AgentService\$1", pkg, cls))
+    }
+
+    @Test fun aDifferentClassWithOurNameAsAPrefixIsNotOurs() {
+        assertFalse(Access.listedIn("$pkg/$pkg.AgentServiceX", pkg, cls))
+        assertFalse(Access.listedIn("$pkg/.AgentServiceExtra", pkg, cls))
+    }
+
+    @Test fun theWholeListIsReadNotJustTheFirstEntry() {
+        val raw = "com.miui.securitycenter/.Something:$pkg/.AgentService:com.other/.Thing"
+        assertTrue(Access.listedIn(raw, pkg, cls))
+    }
 }

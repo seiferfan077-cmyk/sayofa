@@ -27,9 +27,17 @@ object Access {
     }
 
     /**
-     * True when the system's enabled list contains our service. Accepts the full class, the short `.Name`
-     * form, a class name that ends with ours (some ROMs append a suffix), and an entry that names only the
-     * package. Anything else, including another app's service, does not match.
+     * True when the system's enabled list contains our service.
+     *
+     * The list is written by the framework with `ComponentName.flattenToShortString()`, so the two forms
+     * that really occur are `pkg/.AgentService` (ours: the class lives in the package) and
+     * `pkg/com.sayofa.assistant.AgentService` (when the class sits outside the package, as with a debug
+     * applicationId suffix). Both are accepted here, together with a bare class name, a class in a
+     * subpackage of ours, and an entry that names only the package.
+     *
+     * No ROM is known to append anything to the component name; the list is the framework's own record of
+     * the component. [matchesClass] still accepts a decorated name in our own package (`AgentService$Inner`,
+     * `AgentService2`) as a safety net: the package already matched, so it can never reach another app.
      */
     fun listedIn(raw: String?, packageName: String, className: String): Boolean {
         if (raw.isNullOrBlank()) return false
@@ -37,9 +45,25 @@ object Access {
         return raw.split(':').map { it.trim() }.filter { it.isNotEmpty() }.any { entry ->
             val (pkg, cls) = split(entry)
             if (!pkg.equals(packageName, true)) return@any false
-            cls.isEmpty() || cls.equals(className, true) || cls.equals(".$simple", true) ||
-                cls.endsWith(".$simple", true) || cls.equals(simple, true)
+            matchesClass(cls, className, simple)
         }
+    }
+
+    /**
+     * The class part of one entry, against ours. Only ever called after the package matched, so every shape
+     * accepted here is a name inside our own app.
+     */
+    private fun matchesClass(cls: String, className: String, simple: String): Boolean {
+        if (cls.isEmpty()) return true                                  // the entry names only the package
+        if (cls.equals(className, true)) return true                    // pkg/com.sayofa.assistant.AgentService
+        if (cls.equals(".$simple", true)) return true                   // pkg/.AgentService (flattenToShortString)
+        if (cls.equals(simple, true)) return true                       // pkg/AgentService
+        val last = cls.substringAfterLast('.')
+        if (last.equals(simple, true)) return true                      // pkg/com.sayofa.assistant.core.AgentService
+        // A decorated name in our own package: AgentService$Inner, AgentService2. A letter after the name
+        // (AgentServiceX) is a different class and is not ours.
+        return last.length > simple.length && last.startsWith(simple, ignoreCase = true) &&
+            (last[simple.length] == '$' || last[simple.length].isDigit())
     }
 
     private fun rawList(ctx: Context): String? = runCatching {
