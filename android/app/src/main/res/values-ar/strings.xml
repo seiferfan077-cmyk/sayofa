@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">سيوفة</string>
+    <string name="app_name">Sayofa</string>
     <string name="service_name">تحكم سيوفة</string>
     <string name="service_description">بيسمح لتطبيق سيوفة يقرا الشاشة ويصوّر نوافذ التطبيقات ويدوس ويسحب ويمرّر ويكتب لما تطلب منه. مفيش حاجة بتشتغل غير لما تشغّل سيوفة.</string>
     <string name="notif_service_name">خدمة سيوفة في الخلفية</string>

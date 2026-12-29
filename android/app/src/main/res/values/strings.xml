@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">سيوفة</string>
+    <string name="app_name">Sayofa</string>
     <string name="service_name">Sayofa Controls</string>
     <string name="service_description">Lets Sayofa read the screen, capture app windows, and tap, drag, scroll and type when you ask. Nothing runs until you trigger Sayofa.</string>
     <string name="notif_service_name">Sayofa background service</string>
