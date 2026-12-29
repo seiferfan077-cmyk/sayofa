@@ -159,6 +159,17 @@ class MainActivity : Activity() {
             clipToPadding = false
             setPadding(dp(20f), dp(48f), dp(20f), dp(36f))
         }
+        // The status bar height and the notch differ per phone, so the top padding follows the real insets
+        // instead of a fixed 48dp that can sit under the camera cutout.
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            val bars = insets.getInsets(
+                android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()
+            )
+            val top = bars.top
+            val bottom = bars.bottom
+            v.setPadding(dp(20f), dp(12f) + top, dp(20f), dp(20f) + bottom)
+            insets
+        }
 
         // ---- Top Airy Header ----
         val header = LinearLayout(this).apply {
