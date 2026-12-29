@@ -50,6 +50,7 @@ class SpeedCheckActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         applyLightEdgeToEdge(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
