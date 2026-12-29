@@ -98,7 +98,6 @@ class Overlay(private val svc: AgentService) {
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_SECURE or
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
@@ -112,7 +111,6 @@ class Overlay(private val svc: AgentService) {
         pillParams = WindowManager.LayoutParams(
             dp(PILL_H + 12f).toInt(), dp(PILL_H).toInt(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                WindowManager.LayoutParams.FLAG_SECURE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
@@ -622,9 +620,6 @@ class Overlay(private val svc: AgentService) {
         private var cursorScale = 1f
         private var cursorTilt = 0f
         private var lastMove = 0L
-        private val cursorBitmap: Bitmap? = runCatching {
-            BitmapFactory.decodeResource(context.resources, R.drawable.sayofa_mark)
-        }.getOrNull()
         private val cursorW = dp(CURSOR_W_DP)
         private val cursorH = dp(CURSOR_W_DP * CURSOR_ASPECT)
         private val cursorPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -638,7 +633,6 @@ class Overlay(private val svc: AgentService) {
                 Shader.TileMode.CLAMP,
             )
         }
-        private val cursorDest = RectF()
         private val sparklePath = Path()
         private val trail = ArrayList<Triple<Float, Float, Long>>()
         private val sparkles = ArrayList<Sparkle>()
@@ -888,45 +882,24 @@ class Overlay(private val svc: AgentService) {
 
             if (cx >= 0 && cursorAlpha > 0f) {
                 if (now - lastMove > CURSOR_IDLE_MS) cursorAlpha = (cursorAlpha - 0.05f).coerceAtLeast(0f)
-                val flipX = if (cx + cursorW > width - dp(4f)) -1f else 1f
-                val bottomDive = if (cy + cursorH > height - dp(4f)) -75f else 0f
                 val a = (255 * cursorAlpha).toInt()
-                val bmp = cursorBitmap
+                // The pointer is a square inside a circle: a soft ring that shows where Sayofa is touching,
+                // with a solid square core. Same size, same tilt and same travel as before.
+                val radius = cursorW * 0.42f
                 canvas.save()
                 canvas.translate(cx, cy)
-                if (bmp != null) {
-                    canvas.scale(flipX * cursorScale, cursorScale)
-                    canvas.rotate(bottomDive + cursorTilt * flipX)
-                    cursorShadowPaint.alpha = a
-                    canvas.drawCircle(cursorW * 0.46f, cursorH * 0.56f, cursorW * 0.42f, cursorShadowPaint)
-                    cursorDest.set(
-                        -cursorW * CURSOR_TIP_X,
-                        -cursorH * CURSOR_TIP_Y,
-                        cursorW * (1f - CURSOR_TIP_X),
-                        cursorH * (1f - CURSOR_TIP_Y),
-                    )
-                    cursorPaint.alpha = a
-                    canvas.drawBitmap(bmp, null, cursorDest, cursorPaint)
-                } else {
-                    val flipY = if (cy + dp(36f) > height) -1f else 1f
-                    canvas.scale(flipX * cursorScale, flipY * cursorScale)
-                    val ptr = Path().apply {
-                        moveTo(0f, 0f)
-                        lineTo(0f, dp(24f))
-                        lineTo(dp(6.5f), dp(18.5f))
-                        lineTo(dp(11.5f), dp(27f))
-                        lineTo(dp(15.5f), dp(25f))
-                        lineTo(dp(10.5f), dp(16.5f))
-                        lineTo(dp(18.5f), dp(16.5f))
-                        close()
-                    }
-                    stroke.color = Color.argb(a, 15, 23, 42); stroke.strokeWidth = dp(3.5f)
-                    canvas.drawPath(ptr, stroke)
-                    fill.color = Color.argb(a, 59, 130, 246)
-                    canvas.drawPath(ptr, fill)
-                    stroke.color = Color.argb(a, 255, 255, 255); stroke.strokeWidth = dp(1.6f)
-                    canvas.drawPath(ptr, stroke)
-                }
+                canvas.scale(cursorScale, cursorScale)
+                canvas.rotate(cursorTilt)
+                cursorShadowPaint.alpha = (a * 0.55f).toInt()
+                canvas.drawCircle(0f, radius * 0.28f, radius * 1.02f, cursorShadowPaint)
+                fill.color = Color.argb((a * 0.92f).toInt(), 0x71, 0x5E, 0x52)
+                canvas.drawCircle(0f, 0f, radius, fill)
+                stroke.color = Color.argb(a, 255, 255, 255)
+                stroke.strokeWidth = dp(1.6f)
+                canvas.drawCircle(0f, 0f, radius, stroke)
+                val side = radius * 0.78f
+                fill.color = Color.argb(a, 255, 255, 255)
+                canvas.drawRoundRect(RectF(-side / 2f, -side / 2f, side / 2f, side / 2f), dp(2f), dp(2f), fill)
                 canvas.restore()
                 if (now - lastMove > CURSOR_IDLE_MS && cursorAlpha > 0f) again = true
             }

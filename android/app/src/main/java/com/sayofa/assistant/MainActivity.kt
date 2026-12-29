@@ -140,7 +140,6 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         applyLightEdgeToEdge(this)
         prefs = Prefs(this)
         memory = Memory(this)
@@ -1055,7 +1054,7 @@ class MainActivity : Activity() {
             SetupStep.ACCESS -> {
                 addView(setupDetail(getString(R.string.setup_access_desc) + samsungHint()), lp(bottom = 10))
                 addView(pillButton(getString(R.string.btn_open_accessibility), accentBlue) { openAccessibilitySettings() }, lp(bottom = 12))
-                addGuidePicture(if (usesVivoPictures()) R.drawable.guide_vivo_switch else R.drawable.guide_switch, R.string.setup_access_desc)
+                addGuideAnimation(R.string.setup_access_desc)
                 addView(setupDetail(getString(R.string.setup_picture_note)).apply { textSize = 11.5f })
                 if (RestrictedSettings.mayBlock(this@MainActivity)) {
                     addView(setupLink(getString(R.string.setup_block_again)) { prefs.restrictedStage = 0; refresh() }, lp(top = 6))
@@ -1138,8 +1137,8 @@ class MainActivity : Activity() {
             openAccessibilitySettings()
         }, lp(bottom = 12))
         val vivo = usesVivoPictures()
-        addGuidePicture(if (vivo) R.drawable.guide_vivo_tap else R.drawable.guide_block_tap, R.string.setup_block_toast_tap)
-        addGuidePicture(if (vivo) R.drawable.guide_vivo_allow else R.drawable.guide_block_allow, R.string.setup_step_block)
+        addGuideAnimation(R.string.setup_block_toast_tap)
+        addGuideAnimation(R.string.setup_step_block)
         addView(setupDetail(getString(R.string.setup_picture_note)).apply { textSize = 11.5f })
         addView(setupLink(getString(R.string.setup_block_skip_tap)) { openRestrictionMenu() }, lp(top = 6))
     }
@@ -1159,6 +1158,13 @@ class MainActivity : Activity() {
         android.os.Build.MANUFACTURER.equals("vivo", ignoreCase = true) && prefs.appLanguage == Strings.LANG_EN
 
     /** A marked screenshot of the Settings screen that the user sees next. */
+    /** The animated Sayofa drawing that replaced the old setup screenshots. */
+    private fun LinearLayout.addGuideAnimation(description: Int) {
+        addView(SayofaGuideView(this@MainActivity).apply {
+            contentDescription = getString(description)
+        }, LinearLayout.LayoutParams(-1, dp(132f)).apply { bottomMargin = dp(8f) })
+    }
+
     private fun LinearLayout.addGuidePicture(picture: Int, description: Int) {
         addView(ImageView(this@MainActivity).apply {
             setImageResource(picture)

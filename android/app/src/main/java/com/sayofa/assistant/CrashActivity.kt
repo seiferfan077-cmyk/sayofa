@@ -34,7 +34,6 @@ class CrashActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         applyLightEdgeToEdge(this)
         openedFile = (intent?.getStringExtra(EXTRA_FILE))?.let { File(it) }?.takeIf { it.isFile }
         render()
