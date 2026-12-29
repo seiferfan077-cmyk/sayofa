@@ -58,7 +58,7 @@ class MainActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private lateinit var skyDrawable: DiveSkyDrawable
-    private lateinit var heroCloud: DiveCloudView
+    private lateinit var heroCloud: SayofaLogoView
     private lateinit var heroHeadline: TextView
     private lateinit var statusDot: View
     private lateinit var statusBadge: TextView
@@ -183,7 +183,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
-        brandRow.addView(DiveGliderView(this), LinearLayout.LayoutParams(dp(30f), dp(30f)).apply { marginEnd = dp(8f) })
+        brandRow.addView(SayofaLogoView(this), LinearLayout.LayoutParams(dp(30f), dp(30f)).apply { marginEnd = dp(8f) })
         brandRow.addView(TextView(this).apply {
             text = getString(R.string.app_name)
             textSize = 22f
@@ -270,7 +270,7 @@ class MainActivity : Activity() {
             clipToPadding = false
             setPadding(0, dp(4f), 0, dp(4f))
         }
-        heroCloud = DiveCloudView(this)
+        heroCloud = SayofaLogoView(this)
         heroStage.addView(heroCloud, LinearLayout.LayoutParams(dp(184f), dp(184f)).apply { bottomMargin = dp(6f) })
 
         heroHeadline = TextView(this).apply {
@@ -916,7 +916,7 @@ class MainActivity : Activity() {
         setupBanner.visibility = View.VISIBLE
         val box = card()
         val setupHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        setupHead.addView(DiveCloudView(this), LinearLayout.LayoutParams(dp(64f), dp(64f)).apply { marginEnd = dp(12f) })
+        setupHead.addView(SayofaLogoView(this), LinearLayout.LayoutParams(dp(64f), dp(64f)).apply { marginEnd = dp(12f) })
         val setupTitles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
         setupTitles.addView(TextView(this).apply {
             text = getString(R.string.setup_title); textSize = 19f; setTextColor(textPrimary); setTypeface(typeface, Typeface.BOLD)
