@@ -2,7 +2,7 @@
     <string name="app_name">سيوفة</string>
     <string name="service_name">Sayofa Controls</string>
     <string name="service_description">Lets Sayofa read the screen, capture app windows, and tap, drag, scroll and type when you ask. Nothing runs until you trigger Sayofa.</string>
-    <string name="notif_service_name">Sayofa Phone Brain</string>
+    <string name="notif_service_name">Sayofa background service</string>
     <string name="text_action_label">Ask Sayofa</string>
 
     <!-- Status & Header -->
@@ -57,13 +57,13 @@
     <string name="update_no_answer">Can\'t check now. Try again later.</string>
     <string name="update_check">Version %1$s · Check for updates</string>
     <string name="setup_samsung_hint">On a Samsung phone, open Installed apps first.</string>
-    <string name="setup_ai_chatgpt_about">Talks with you and sees your screen. Sign in with a ChatGPT plan that has Sayofa, such as Pro.</string>
+    <string name="setup_ai_chatgpt_about">Talks with you and sees your screen. Sign in with a ChatGPT plan that supports agent mode, such as Pro.</string>
     <string name="setup_ai_free">Free</string>
     <string name="setup_ai_gemini_about">Talks with you and sees your screen. Needs a free key from Google. No bank card.</string>
     <string name="setup_key_refused">Google does not accept this key. Copy the whole key again.</string>
     <string name="setup_ai_more">More choices</string>
     <string name="setup_ai_single">ChatGPT, one request at a time</string>
-    <string name="setup_ai_single_about">Works without Sayofa. Your plan\'s limits apply.</string>
+    <string name="setup_ai_single_about">Works without connecting ChatGPT. Your plan\'s limits apply.</string>
 
     <!-- Battery & Shortcut Tips -->
     <string name="battery_tip_title">Keep Sayofa on in the background</string>
@@ -356,15 +356,15 @@
     <string name="live_minimal">Fast</string>
     <string name="live_low">Low</string>
     <string name="live_medium">Medium</string>
-    <string name="sayofa_desktop">Sayofa setup for Mac and Windows ↗</string>
+    <string name="sayofa_desktop">ChatGPT account help ↗</string>
     <string name="provider_tag_sayofa_webrtc">ChatGPT WebRTC</string>
-    <string name="sayofa_sign_in">Connect ChatGPT for Sayofa</string>
-    <string name="sayofa_reconnect">Reconnect Sayofa</string>
-    <string name="sayofa_opening">Opening ChatGPT sign-in for Sayofa…</string>
-    <string name="sayofa_signed_in">Connected to Sayofa</string>
-    <string name="sayofa_sign_in_required">Connect your ChatGPT account under Sayofa in Settings first.</string>
-    <string name="sayofa_note">Connects directly to OpenAI Sayofa over WebRTC (same protocol as Mobile Dive). Requires a ChatGPT account with Sayofa access (Pro, Business Premium, or Plus trial).</string>
-    <string name="sayofa_status_connecting">Connecting to Sayofa…</string>
+    <string name="sayofa_sign_in">Connect ChatGPT</string>
+    <string name="sayofa_reconnect">Reconnect ChatGPT</string>
+    <string name="sayofa_opening">Opening ChatGPT sign-in…</string>
+    <string name="sayofa_signed_in">Connected to ChatGPT</string>
+    <string name="sayofa_sign_in_required">Connect your ChatGPT account in Settings first.</string>
+    <string name="sayofa_note">Connects directly to OpenAI over WebRTC. Needs a ChatGPT account that supports agent mode (Pro, Business Premium, or Plus trial).</string>
+    <string name="sayofa_status_connecting">Connecting to ChatGPT…</string>
     <string name="practice_first">Open Calculator and press 8 × 7 then equals</string>
     <string name="practice_next">Now add 4</string>
     <string name="practice_hint">Start a session. Say or type the first request and check for 56. Try the follow-up and look for 60. Return here and tap Stop.</string>

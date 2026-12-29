@@ -2,7 +2,7 @@
     <string name="app_name">سيوفة</string>
     <string name="service_name">تحكم سيوفة</string>
     <string name="service_description">يسمح لتطبيق سيوفة بقراءة الشاشة والتقاط نوافذ التطبيقات والنقر والسحب والتمرير والكتابة عندما تطلب ذلك. لا يعمل شيء حتى تقوم بتشغيل سيوفة.</string>
-    <string name="notif_service_name">ذاكرة سيوفة</string>
+    <string name="notif_service_name">خدمة سيوفة في الخلفية</string>
     <string name="text_action_label">اسأل سيوفة</string>
 
     <!-- Status & Header -->
@@ -57,13 +57,13 @@
     <string name="update_no_answer">تعذّر التحقق الآن. حاول لاحقًا.</string>
     <string name="update_check">النسخة %1$s · تحقق من التحديثات</string>
     <string name="setup_samsung_hint">على هاتف سامسونج، افتح «التطبيقات المثبتة» أولًا.</string>
-    <string name="setup_ai_chatgpt_about">يتحدث معك ويرى شاشتك. سجّل الدخول بخطة ChatGPT تتضمن سيوفة، مثل Pro.</string>
+    <string name="setup_ai_chatgpt_about">يتحدث معك ويرى شاشتك. سجّل الدخول بخطة ChatGPT تدعم وضع الوكيل، مثل Pro.</string>
     <string name="setup_ai_free">مجاني</string>
     <string name="setup_ai_gemini_about">يتحدث معك ويرى شاشتك. يحتاج إلى مفتاح مجاني من Google دون بطاقة بنكية.</string>
     <string name="setup_key_refused">لا تقبل Google هذا المفتاح. انسخ المفتاح كاملًا مرة أخرى.</string>
     <string name="setup_ai_more">خيارات أخرى</string>
     <string name="setup_ai_single">ChatGPT، طلب واحد في كل مرة</string>
-    <string name="setup_ai_single_about">يعمل دون سيوفة. تنطبق حدود خطتك.</string>
+    <string name="setup_ai_single_about">يعمل دون ربط ChatGPT. تنطبق حدود خطتك.</string>
 
     <!-- Battery & Shortcut Tips -->
     <string name="battery_tip_title">أبقِ سيوفة يعمل في الخلفية</string>
@@ -356,15 +356,15 @@
     <string name="live_minimal">سريع</string>
     <string name="live_low">خفيف</string>
     <string name="live_medium">متوسط</string>
-    <string name="sayofa_desktop">دليل سيوفة لأجهزة Mac وWindows ↗</string>
+    <string name="sayofa_desktop">مساعدة حساب ChatGPT ↗</string>
     <string name="provider_tag_sayofa_webrtc">ChatGPT WebRTC</string>
-    <string name="sayofa_sign_in">ربط ChatGPT لـ سيوفة</string>
-    <string name="sayofa_reconnect">إعادة ربط سيوفة</string>
-    <string name="sayofa_opening">جاري فتح تسجيل دخول ChatGPT لـ سيوفة…</string>
-    <string name="sayofa_signed_in">تم الاتصال بـ سيوفة</string>
-    <string name="sayofa_sign_in_required">اربط حساب ChatGPT ضمن خيار سيوفة في الإعدادات أولاً.</string>
-    <string name="sayofa_note">يتصل مباشرة بـ OpenAI سيوفة عبر WebRTC (نفس بروتوكول Mobile Dive). يتطلب حساب ChatGPT يدعم سيوفة (Pro أو Business Premium أو تجربة Plus).</string>
-    <string name="sayofa_status_connecting">جاري الاتصال بـ سيوفة…</string>
+    <string name="sayofa_sign_in">ربط حساب ChatGPT</string>
+    <string name="sayofa_reconnect">إعادة ربط ChatGPT</string>
+    <string name="sayofa_opening">جاري فتح تسجيل دخول ChatGPT…</string>
+    <string name="sayofa_signed_in">تم الاتصال بـ ChatGPT</string>
+    <string name="sayofa_sign_in_required">اربط حساب ChatGPT من الإعدادات أولًا.</string>
+    <string name="sayofa_note">يتصل مباشرة بـ OpenAI عبر WebRTC. يحتاج حساب ChatGPT يدعم وضع الوكيل (Pro أو Business Premium أو تجربة Plus).</string>
+    <string name="sayofa_status_connecting">جاري الاتصال بـ ChatGPT…</string>
     <string name="practice_first">افتح الآلة الحاسبة واضغط ٨ × ٧ ثم يساوي</string>
     <string name="practice_next">الآن أضف ٤</string>
     <string name="practice_hint">ابدأ جلسة. قل الطلب الأول أو اكتبه وتأكد من ظهور ٥٦. جرّب الطلب التالي وتأكد من ظهور ٦٠. عد إلى هنا واضغط إيقاف.</string>
