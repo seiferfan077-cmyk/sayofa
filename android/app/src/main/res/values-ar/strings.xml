@@ -457,4 +457,16 @@
     <string name="crash_back">رجوع</string>
     <string name="crash_copied">اتنسخ</string>
     <string name="bank_blocked">التطبيقات البنكية ممنوعة: سيوفة مش بيفتحها ومش بيتصرف جواها.</string>
+    <string name="settings_keys">المفاتيح</string>
+    <string name="keys_title">المفاتيح</string>
+    <string name="keys_gemini">مفتاح Google Gemini</string>
+    <string name="keys_deepseek">مفتاح DeepSeek</string>
+    <string name="keys_openai">مفتاح OpenAI</string>
+    <string name="keys_openrouter">مفتاح OpenRouter</string>
+    <string name="keys_chatgpt">حساب ChatGPT</string>
+    <string name="keys_set">مضبوط</string>
+    <string name="keys_missing">مش مضبوط</string>
+    <string name="keys_hint">الصق المفتاح</string>
+    <string name="keys_clear">مسح</string>
+    <string name="keys_saved">اتحفظ</string>
 </resources>

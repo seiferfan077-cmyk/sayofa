@@ -501,6 +501,7 @@ class MainActivity : Activity() {
         capCard.addView(setupLink(getString(R.string.speedcheck_open)) {
             startActivity(Intent(this, SpeedCheckActivity::class.java))
         }, lp(bottom = 2))
+        capCard.addView(setupLink(getString(R.string.settings_keys)) { showKeysDialog() }, lp(bottom = 4))
         capCard.addView(setupLink(getString(R.string.setup_help)) { showHelpDialog() }, lp(bottom = 8))
         val langField = cleanInput(getString(R.string.hint_speech_languages), prefs.languages)
         langField.setOnFocusChangeListener { _, has ->
@@ -1266,6 +1267,53 @@ class MainActivity : Activity() {
                 Toast.makeText(this, R.string.shortcut_tip_desc, Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    /** One screen for every key: what is set, what is missing, and set or clear without hunting through provider pages. */
+    private fun showKeysDialog() {
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
+        }
+        fun keyRow(label: String, value: String?, setter: (String?) -> Unit) {
+            body.addView(TextView(this).apply {
+                text = label
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(DivePalette.INK)
+                setPadding(0, dp(12f), 0, dp(2f))
+            })
+            body.addView(mutedText(getString(if (value.isNullOrBlank()) R.string.keys_missing else R.string.keys_set)))
+            val field = cleanInput(getString(R.string.keys_hint), value.orEmpty(), secret = true)
+            body.addView(field)
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(pillButton(getString(R.string.btn_save), DivePalette.SEA) {
+                setter(field.text.toString().trim().ifEmpty { null })
+                AgentService.instance?.applySettings()
+                Toast.makeText(this, getString(R.string.keys_saved), Toast.LENGTH_SHORT).show()
+                refresh()
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(pillButton(getString(R.string.keys_clear), DivePalette.CORAL) {
+                setter(null)
+                field.setText("")
+                AgentService.instance?.applySettings()
+                refresh()
+            }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8f) })
+            body.addView(row)
+        }
+        keyRow(getString(R.string.keys_gemini), prefs.geminiKey) { prefs.geminiKey = it }
+        keyRow(getString(R.string.keys_deepseek), prefs.deepseekKey) { prefs.deepseekKey = it }
+        keyRow(getString(R.string.keys_openai), prefs.openaiKey) { prefs.openaiKey = it }
+        keyRow(getString(R.string.keys_openrouter), prefs.openrouterKey) { prefs.openrouterKey = it }
+        body.addView(TextView(this).apply {
+            text = getString(R.string.keys_chatgpt) + ": " + getString(if (prefs.chatGptSignedIn) R.string.keys_set else R.string.keys_missing)
+            setTextColor(DivePalette.DETAIL)
+            setPadding(0, dp(14f), 0, 0)
+        })
+        AlertDialog.Builder(this, dialogTheme)
+            .setTitle(R.string.keys_title)
+            .setView(ScrollView(this).apply { addView(body) })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun showHelpDialog() {

@@ -457,4 +457,16 @@
     <string name="crash_back">Back</string>
     <string name="crash_copied">Copied</string>
     <string name="bank_blocked">Banking apps are off limits: Sayofa does not open them or act inside them.</string>
+    <string name="settings_keys">Keys</string>
+    <string name="keys_title">Keys</string>
+    <string name="keys_gemini">Google Gemini key</string>
+    <string name="keys_deepseek">DeepSeek key</string>
+    <string name="keys_openai">OpenAI key</string>
+    <string name="keys_openrouter">OpenRouter key</string>
+    <string name="keys_chatgpt">ChatGPT account</string>
+    <string name="keys_set">Set</string>
+    <string name="keys_missing">Not set</string>
+    <string name="keys_hint">Paste the key</string>
+    <string name="keys_clear">Clear</string>
+    <string name="keys_saved">Saved</string>
 </resources>
