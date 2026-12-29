@@ -37,9 +37,17 @@ object ChannelData {
     fun reload() {
         val dir = root ?: return
         loaded = true
+        // The kill switch: a signed bundle with "enabled": false turns every channel value off, so a bad
+        // bundle can be neutralised without waiting for an APK.
+        val published = readObject(File(dir, "assets/flags.json"))
+        if (published?.optBoolean("enabled", true) == false) {
+            strings = emptyMap(); theme = null; flags = null; providerTitles = emptyMap()
+            ChannelImages.clear()
+            return
+        }
         strings = readObject(File(dir, "assets/strings.json"))?.let(::toStrings) ?: emptyMap()
         theme = readObject(File(dir, "assets/theme.json"))
-        flags = readObject(File(dir, "assets/flags.json"))
+        flags = published
         providerTitles = readObject(File(dir, "assets/providers.json"))?.optJSONObject("titles")?.let { titles ->
             buildMap { titles.keys().forEach { id -> titles.optString(id).takeIf { it.isNotBlank() }?.let { put(id, it) } } }
         } ?: emptyMap()

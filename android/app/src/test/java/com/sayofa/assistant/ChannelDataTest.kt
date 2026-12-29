@@ -71,3 +71,31 @@ class ChannelDataTest {
         assertTrue(ChannelData.providerTitle("sayofa") == null)
     }
 }
+
+/** The kill switch: one signed file turns every channel value off without an APK. */
+class ChannelDataKillSwitchTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private fun bundleWith(enabled: Boolean) {
+        val assets = File(tmp.root, "assets").apply { mkdirs() }
+        File(assets, "flags.json").writeText("""{"enabled":$enabled,"pulseEnabled":false}""")
+        File(assets, "strings.json").writeText("""{"en":{"app_name":"Sayofa"}}""")
+        File(assets, "theme.json").writeText("""{"pointerRadiusDp":30}""")
+        File(assets, "providers.json").writeText("""{"titles":{"claude":"Claude"}}""")
+        ChannelData.initFrom(tmp.root)
+    }
+
+    @Test fun enabledFalseTurnsEverythingOff() {
+        bundleWith(false)
+        assertNull(ChannelData.text("en", "app_name"))
+        assertNull(ChannelData.number("pointerRadiusDp"))
+        assertNull(ChannelData.flag("pulseEnabled"))
+        assertNull(ChannelData.providerTitle("claude"))
+    }
+
+    @Test fun aMissingFlagMeansOn() {
+        bundleWith(true)
+        assertEquals(30f, ChannelData.number("pointerRadiusDp")!!, 0.001f)
+        assertEquals(false, ChannelData.flag("pulseEnabled"))
+    }
+}

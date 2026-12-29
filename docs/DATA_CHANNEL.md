@@ -27,6 +27,16 @@ SIGNING_KEYSTORE_PATH=... SIGNING_STORE_PASSWORD=... tools/verify-data-manifest.
 ## المسارات المسموحة
 `models/`، `identity/`، `assets/` بس. أي مسار تاني بيترفض قبل أي كتابة.
 
+## مفتاح الإيقاف
+أي حزمة فيها `assets/flags.json` بالمفتاح `"enabled": false` بتلغي كل قيم القناة: النصوص والألوان والأحجام والأعلام وأسماء المزوّدين وأيقونات الحزمة، والتطبيق يرجع للمدمج. الحزمة الموقّعة بس هي اللي تقدر تعمل ده، ومن غير APK.
+
 ## النشر
+```bash
+SIGNING_KEYSTORE_PATH=... SIGNING_STORE_PASSWORD=... SIGNING_KEY_ALIAS=sayofa \
+  tools/publish-data-bundle.sh <مجلد-الحمولة> --seq <رقم أعلى> --min-code <أقل نسخة تقراها> --note "إيه اللي اتغيّر"
+# نفس الأمر بـ --upload وGITHUB_TOKEN ينشر ويتحقق من الملفات المنشورة
+```
+الوضع الافتراضي تجربة: بيطبع الملفات المضافة والمتغيّرة والمتشالة مقارنة بالمنشور، ومبيرفعش حاجة.
+
 ارفع التلات ملفات على نفس الريلز. الريلز `data-v1` بيتعمل `prerelease` عشان `releases/latest`
 يفضل بيشاور على آخر APK، وميتبوّظش فحص التحديث في التطبيق.
