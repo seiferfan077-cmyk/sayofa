@@ -20,8 +20,12 @@ class Task(val id: String, var text: String) {
 }
 
 object Prompt {
-    fun systemPrompt(provider: String = "chatgpt", languageMode: String, yoloMode: Boolean = false): String =
-        ModelPrompts.systemPrompt(provider = provider, languageMode = languageMode, yoloMode = yoloMode)
+    fun systemPrompt(provider: String = "chatgpt", languageMode: String, yoloMode: Boolean = false): String {
+        val base = ModelPrompts.systemPrompt(provider = provider, languageMode = languageMode, yoloMode = yoloMode)
+        // The phone's own memory: what the user told us before, and what was already done here.
+        val memory = MemoryBrief.forPrompt()
+        return if (memory.isEmpty()) base else base + "\n\n" + memory
+    }
 
     fun systemPrompt(languageMode: String): String =
         systemPrompt(provider = "chatgpt", languageMode = languageMode)

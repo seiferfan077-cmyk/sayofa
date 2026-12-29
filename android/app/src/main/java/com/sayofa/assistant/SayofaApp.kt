@@ -11,6 +11,9 @@ import android.os.Process
 class SayofaApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // The phone's own memory: loaded once here so a prompt can carry it without a Context.
+        Facts.load(this)
+        ChatLog.load(this)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             val file = runCatching { CrashStore.save(this, thread, error) }.getOrNull()
