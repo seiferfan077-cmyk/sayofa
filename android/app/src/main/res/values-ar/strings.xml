@@ -364,4 +364,8 @@
     <string name="toast_opening_chatgpt">بيفتح تسجيل دخول ChatGPT…</string>
     <string name="sayofa_opening">بيفتح تسجيل دخول ChatGPT…</string>
     <string name="sayofa_status_connecting">بيتوصل بـ ChatGPT…</string>
+    <string name="task_stopped_fmt">وقفت: %1$s</string>
+    <string name="stop_no_progress">الشاشة مش بتتغير بعد 3 محاولات</string>
+    <string name="stop_max_turns">وصلت لحد الخطوات لمهمة واحدة</string>
+    <string name="stop_too_long">المهمة طالت أكتر من الوقت المسموح</string>
 </resources>

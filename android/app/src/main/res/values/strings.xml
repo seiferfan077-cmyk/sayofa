@@ -501,4 +501,8 @@
     <string name="chat_close">رجوع</string>
     <string name="chat_welcome">أهلاً، أنا سيوفة. اكتب اللي عايزه وأنا أعمله، وأقدر أكمّل وأنا في الخلفية.</string>
     <string name="chat_need_service">التحكم مقفول. افتح صلاحية «سيوفة» من إعدادات إمكانية الوصول الأول.</string>
+    <string name="task_stopped_fmt">Stopped: %1$s</string>
+    <string name="stop_no_progress">the screen stopped changing after 3 tries</string>
+    <string name="stop_max_turns">the step limit for one task was reached</string>
+    <string name="stop_too_long">the task ran longer than the time limit</string>
 </resources>

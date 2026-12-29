@@ -203,7 +203,7 @@ class Voice(private val context: Context, private val prefs: Prefs, private val 
         recognizer = if (onDevice && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
         else SpeechRecognizer.createSpeechRecognizer(context)
-        recognizer!!.setRecognitionListener(recognition)
+        recognizer?.setRecognitionListener(recognition)
     }
 
     private fun intent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -260,7 +260,9 @@ class Voice(private val context: Context, private val prefs: Prefs, private val 
             engine = ENGINE_ANDROID
             stt.stop()
             if (recognizer == null) create()
-            runCatching { recognizer!!.startListening(intent()) }.onFailure { restart(350, recreate = true) }
+            val engine = recognizer
+            if (engine == null) restart(350, recreate = true)
+            else runCatching { engine.startListening(intent()) }.onFailure { restart(350, recreate = true) }
         }
         listener.onListening(true, inFollowUp)
     }

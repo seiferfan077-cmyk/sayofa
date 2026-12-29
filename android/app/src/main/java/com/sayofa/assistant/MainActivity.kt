@@ -2219,8 +2219,9 @@ class MainActivity : Activity() {
                 setTextColor(accentGreen)
             }, lp(bottom = 8))
         }
-        if (!prefs.openrouterKey.isNullOrBlank() && OpenRouterStats.remainingCreditUsd == null) {
-            val k = prefs.openrouterKey!!
+        val openRouterKey = prefs.openrouterKey
+        if (!openRouterKey.isNullOrBlank() && OpenRouterStats.remainingCreditUsd == null) {
+            val k = openRouterKey
             scope.launch {
                 OpenRouterPlanner(k, mainId).warm("")
                 if (OpenRouterStats.remainingCreditUsd != null && prefs.provider == "openrouter") renderProviders()

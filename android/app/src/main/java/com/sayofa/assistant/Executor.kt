@@ -1018,6 +1018,8 @@ class Executor(private val svc: AgentService) {
     }
 
     private suspend fun dispatchPath(pts: List<StrokeGeometry.Pt>): Boolean {
+        // Nothing to draw: an empty path would crash on the first point and tells the model nothing.
+        if (pts.isEmpty()) return false
         val gap = MIN_DRAW_GAP_MS - (SystemClock.uptimeMillis() - lastGestureEnd)
         if (gap > 0) delay(gap)
         val path = Path().apply {

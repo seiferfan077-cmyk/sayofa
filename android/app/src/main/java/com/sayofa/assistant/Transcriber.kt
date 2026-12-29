@@ -96,8 +96,8 @@ class SileroVad(private val context: Context) {
     @Synchronized
     fun prob(frame: ShortArray, rms: Double): Float {
         if (!load()) return energy(rms)
-        val e = env!!
-        val s = session!!
+        val e = env ?: return energy(rms)
+        val s = session ?: return energy(rms)
         System.arraycopy(window, FRAME, window, 0, CONTEXT)
         for (i in 0 until FRAME) window[CONTEXT + i] = frame[i] / 32768f
         return runCatching {

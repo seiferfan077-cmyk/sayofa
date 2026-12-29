@@ -150,6 +150,15 @@ object Grammar {
         return out
     }
 
+    /**
+     * An `open` command for a label. A label that breaks the grammar (a quote inside it, say) still yields a
+     * plain command instead of a null that would crash the caller.
+     */
+    fun openCommand(label: String): Cmd {
+        val raw = "open \"" + label.replace("\"", "") + "\""
+        return parse(raw) ?: Cmd(verb = "open", text = label, raw = raw)
+    }
+
     fun parse(input: String): Cmd? {
         var s = input.trim().trim('`').trim()
         if (s.isEmpty() || s.startsWith("```")) return null

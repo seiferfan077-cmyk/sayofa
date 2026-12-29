@@ -398,10 +398,11 @@ class Agent(private val svc: AgentService) {
             svc.overlay.toggleCommandBar()
             return
         }
-        if (liveClient != null) {
-            val next = !(liveClient!!.micStreaming)
+        val live = liveClient
+        if (live != null) {
+            val next = !live.micStreaming
             if (next) svc.wake.stop()
-            liveClient!!.setMicActive(next)
+            live.setMicActive(next)
             if (!next && prefs.micMode == "wake") svc.armWakeIfEnabled()
             return
         }
@@ -807,11 +808,13 @@ class Agent(private val svc: AgentService) {
             var turn = 0
             var noProgressTurns = 0
             var finished = false
+            /** Why the loop gave up, as a string resource, so the user is told instead of left waiting. */
+            var stopReason = 0
             var ignored = false
             try {
                 if (openFirst != null) {
                     svc.overlay.state(AgentState.ACTING)
-                    val cmd = Grammar.parse("open ${Observation.quote(openFirst)}")!!
+                    val cmd = Grammar.openCommand(openFirst)
                     val out = svc.executor.run(cmd, svc.screen.tree())
                     task.log += "${cmd.raw} -> ${out.note}"
                     if (out.ok) task.trace += MacroStep(pkg = "", verb = "open", text = openFirst)
@@ -844,13 +847,23 @@ class Agent(private val svc: AgentService) {
                     if (!madeProgress) {
                         if (++noProgressTurns >= 3) {
                             log("breaking task loop after $noProgressTurns consecutive no-progress turns")
+                            stopReason = R.string.stop_no_progress
                             break
                         }
                     } else {
                         noProgressTurns = 0
                     }
-                    if (SystemClock.uptimeMillis() - started > MAX_TASK_MS) break
+                    if (SystemClock.uptimeMillis() - started > MAX_TASK_MS) {
+                        stopReason = R.string.stop_too_long
+                        break
+                    }
                     svc.awaitIdle(quietMs = 200, maxMs = 1300)
+                }
+                if (!finished && !ignored && stopReason == 0 && turn >= MAX_TURNS) stopReason = R.string.stop_max_turns
+                if (!finished && !ignored && stopReason != 0) {
+                    // The loop ended without an answer: say why, once, instead of leaving the user waiting.
+                    task.log += "stopped: " + svc.getString(stopReason)
+                    svc.overlay.agentText(svc.getString(R.string.task_stopped_fmt, svc.getString(stopReason)), 6000)
                 }
             } catch (e: CancellationException) {
                 throw e
