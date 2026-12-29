@@ -120,10 +120,12 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
         null
     }
 
+    /** Starts listening. Returns false when it could not start, so the caller never claims it is listening. */
     @Synchronized
-    fun start() {
-        if (running || released) return
-        val engine = spotter ?: buildSpotter() ?: return
+    fun start(): Boolean {
+        if (released) return false
+        if (running) return true
+        val engine = spotter ?: buildSpotter() ?: return false
         spotter = engine
         val created = runCatching {
             AudioRecord(
@@ -139,7 +141,7 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
         }.getOrNull()
         if (created == null) {
             lastStatus = "الميكروفون مش متاح لكلمة التنبيه"
-            return
+            return false
         }
         record = created
         running = true
@@ -148,6 +150,7 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
             priority = Thread.NORM_PRIORITY - 1
             start()
         }
+        return true
     }
 
     @Synchronized

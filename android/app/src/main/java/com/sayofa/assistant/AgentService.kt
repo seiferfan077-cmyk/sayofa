@@ -423,8 +423,15 @@ class AgentService : AccessibilityService(), Voice.Listener {
     fun armWakeIfEnabled() {
         if (!sessionOn || prefs.micMode != "wake" || agent.busy || agent.waiting || memory.isRecording || voice.listening) return
         if (agent.liveClient?.micStreaming == true) return
-        wake.start()
-        overlay.state(AgentState.WAKE)
+        // Only say the wake word is armed when the spotter actually started. A silent failure here used to leave
+        // the pill showing WAKE while nothing was listening at all.
+        if (wake.start()) {
+            overlay.state(AgentState.WAKE)
+        } else {
+            overlay.state(AgentState.IDLE)
+            overlay.agentText(Prompt.problem(this, prefs.languageMode != "en", wake.status), 6000)
+            AgentService.recordFault("WakeWord", wake.status.ifBlank { "wake word did not start" })
+        }
     }
 
     private fun onWakeWordDetected() {
