@@ -555,6 +555,15 @@ class AgentService : AccessibilityService(), Voice.Listener {
         stopService(Intent(this, VoiceService::class.java))
         TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
         L.i(TAG, "session ended ($reason)")
+        // A session that ended badly is checked here, while the fault code is still fresh.
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val note = SelfCheck.run(this@AgentService, prefs, prefs.hasActiveCredentials)
+                if (!note.isNullOrBlank()) {
+                    ChatLog.append(this@AgentService, user = false, text = note, kind = ChatEntry.KIND_NOTE)
+                }
+            }
+        }
     }
 
     suspend fun awaitIdle(quietMs: Long = 220, maxMs: Long = 1500) {

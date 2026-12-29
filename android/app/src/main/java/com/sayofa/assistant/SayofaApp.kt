@@ -14,6 +14,17 @@ class SayofaApp : Application() {
         // The phone's own memory: loaded once here so a prompt can carry it without a Context.
         Facts.load(this)
         ChatLog.load(this)
+        ThinkStore.load(this)
+        // Find what broke by itself, repair what is safe to repair, and say so in the chat.
+        Thread {
+            runCatching {
+                val prefs = Prefs(this)
+                val note = SelfCheck.run(this, prefs, prefs.hasActiveCredentials)
+                if (!note.isNullOrBlank()) {
+                    ChatLog.append(this, user = false, text = note, kind = ChatEntry.KIND_NOTE)
+                }
+            }
+        }.start()
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             val file = runCatching { CrashStore.save(this, thread, error) }.getOrNull()
