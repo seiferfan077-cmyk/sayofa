@@ -101,11 +101,11 @@ class Prefs(context: Context) {
     // ---- Speaking & Voice UX ----
     // "live" (default — Sayofa Hands-Free across all providers) | "smart" (Tap/Hold PTT + follow-up) | "wake" | "type"
     var micMode: String
-        get() = sp.getString("mic_mode", null) ?: "live"
+        get() = sp.getString("mic_mode", null) ?: "wake"
         set(v) = put("mic_mode", v)
     var followUpSeconds: Int get() = int("follow_up_sec", 20); set(v) = put("follow_up_sec", v.coerceIn(0, 60))
     var volumePtt: Boolean get() = bool("volume_ptt", true); set(v) = put("volume_ptt", v)
-    var languages: String get() = str("languages", "en-US,ar-JO"); set(v) = put("languages", v)
+    var languages: String get() = str("languages", "ar-EG,en-US"); set(v) = put("languages", v)
     /** Strict spoken/audio-input & reply language mode: "en" (default, "auto" on an Arabic phone), or any preset/custom BCP-47 code. */
     var languageMode: String
         get() = VoiceLanguages.normalize(sp.getString("language_mode", null) ?: if (Strings.deviceDefault() == Strings.LANG_AR) "auto" else null)

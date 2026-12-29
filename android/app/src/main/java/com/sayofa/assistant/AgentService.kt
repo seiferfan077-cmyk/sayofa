@@ -436,6 +436,8 @@ class AgentService : AccessibilityService(), Voice.Listener {
 
     private fun onWakeWordDetected() {
         if (!sessionOn || agent.busy || agent.waiting) return
+        // A short tone so the user knows the phrase landed, before the bubble appears.
+        wake.chime()
         if (agent.liveClient != null) {
             agent.liveClient?.setMicActive(true)
             overlay.state(AgentState.LISTENING)

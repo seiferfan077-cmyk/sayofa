@@ -516,7 +516,7 @@ class MainActivity : Activity() {
         capCard.addView(setupLink(getString(R.string.setup_help)) { showHelpDialog() }, lp(bottom = 8))
         val langField = cleanInput(getString(R.string.hint_speech_languages), prefs.languages)
         langField.setOnFocusChangeListener { _, has ->
-            if (!has) prefs.languages = langField.text.toString().replace(" ", "").ifEmpty { "en-US,ar-JO" }
+            if (!has) prefs.languages = langField.text.toString().replace(" ", "").ifEmpty { "ar-EG,en-US" }
         }
         capCard.addView(langField, lp(top = 8))
         advancedBody.addView(capCard, lp(bottom = 14))
@@ -652,7 +652,9 @@ class MainActivity : Activity() {
         val hasMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (wantVoice && !hasMic) {
             pendingStartAfterMicGrant = true
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC_AND_START)
+            requestPermissions(
+                arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS), REQ_MIC_AND_START
+            )
             return
         }
         launchSessionWithOptionalProjection(svc, wantVoice)
@@ -1018,7 +1020,7 @@ class MainActivity : Activity() {
                 addView(pillButton(getString(if (micBlocked) R.string.btn_open_app_settings else R.string.btn_allow_mic), accentBlue) {
                     if (micBlocked) openAppInfo()
                     else requestPermissions(
-                        arrayOf(Manifest.permission.RECORD_AUDIO), REQ_SETUP_MIC
+                        arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS), REQ_SETUP_MIC
                     )
                 })
                 addView(setupLink(getString(R.string.link_type_instead)) { prefs.micMode = "type"; refresh() }, lp(top = 6))
