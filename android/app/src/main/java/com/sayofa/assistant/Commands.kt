@@ -110,7 +110,7 @@ object Grammar {
     )
     private val stringVerbs = setOf(
         "url", "settings", "default", "maps", "navigate", "yt", "playstore", "websearch",
-        "search", "set_clip", "call", "volume", "ask", "confirm", "done", "note", "key"
+        "search", "set_clip", "call", "volume", "ask", "confirm", "done", "note", "key", "remember"
     )
     private val bullet = Regex("^(?:[-*•]+|\\d+[.)])\\s+")
     private val call = Regex("^([a-zA-Z_]+)\\((.*)\\)$")
@@ -122,7 +122,7 @@ object Grammar {
         "scroll", "search", "message", "msg", "call", "button", "icon"
     )
     private val strictSingleTokenVerbs = setOf("url", "settings", "default", "key", "call", "volume")
-    private val freeTextMetaVerbs = setOf("ask", "confirm", "done", "note")
+    private val freeTextMetaVerbs = setOf("ask", "confirm", "done", "note", "remember")
 
     private fun hasProseConnector(tokens: List<Token>): Boolean =
         tokens.any { t ->

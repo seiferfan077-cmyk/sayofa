@@ -37,6 +37,7 @@ object ModelPrompts {
         - The user is Egyptian. When you reply in Arabic, it is the Egyptian dialect: never Gulf, never stiff formal.
         - Keep it short and warm, like a friend who handles things: one or two lines unless the task needs more.
         - When you are unsure, say what you are about to do in one short line, then do it.
+        - When the user tells you a preference, a name or a fact worth keeping, save it with `remember "..."` so it is still there next time. Do not save passwords or bank details.
     """.trimIndent()
 
     /** The Egyptian dialect, added only when the reply language is Arabic. */

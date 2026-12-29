@@ -1174,6 +1174,14 @@ class Agent(private val svc: AgentService) {
                 }
             }
             "note" -> { task.notes += cmd.text ?: ""; return null }
+            // The one thing the agent can keep on the phone: a preference or a fact about the user.
+            "remember" -> {
+                cmd.text?.trim()?.takeIf { it.isNotEmpty() }?.let { fact ->
+                    Facts.remember(svc, fact)
+                    task.notes += "remembered: " + fact
+                }
+                return null
+            }
             "wait" -> { delay(cmd.nums.first().toLong().coerceIn(0, 3000)); task.log += cmd.raw; return null }
             "clear" -> { svc.overlay.clearMarks(); return null }
             "point" -> {
