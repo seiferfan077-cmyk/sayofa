@@ -445,4 +445,16 @@
     <string name="about_openrouter">مئات النماذج بمفتاح واحد.</string>
     <string name="about_claude">يعمل عبر جسر Claude على حاسوبك.</string>
     <string name="sheet_use">استخدم %1$s</string>
+    <string name="crash_title">حصل خطأ</string>
+    <string name="crash_lead">سيوفة وقف فجأة. التقرير محفوظ على تليفونك، وتقدر تنسخه أو تفتح السجل.</string>
+    <string name="crash_log_title">سجل الأخطاء</string>
+    <string name="crash_log_lead">التقارير المحفوظة على التليفون، الأحدث الأول.</string>
+    <string name="crash_log_empty">مفيش تقارير محفوظة.</string>
+    <string name="crash_log">سجل الأخطاء</string>
+    <string name="crash_copy">نسخ التفاصيل</string>
+    <string name="crash_restart">إعادة التشغيل</string>
+    <string name="crash_close">إغلاق</string>
+    <string name="crash_back">رجوع</string>
+    <string name="crash_copied">اتنسخ</string>
+    <string name="bank_blocked">التطبيقات البنكية ممنوعة: سيوفة مش بيفتحها ومش بيتصرف جواها.</string>
 </resources>

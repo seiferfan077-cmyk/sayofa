@@ -445,4 +445,16 @@
     <string name="about_openrouter">Hundreds of models with one key.</string>
     <string name="about_claude">Runs through the Claude bridge on your computer.</string>
     <string name="sheet_use">Use %1$s</string>
+    <string name="crash_title">Something went wrong</string>
+    <string name="crash_lead">Sayofa stopped unexpectedly. The report is saved on your phone; you can copy it or open the log.</string>
+    <string name="crash_log_title">Error log</string>
+    <string name="crash_log_lead">The reports saved on this phone, newest first.</string>
+    <string name="crash_log_empty">No reports saved.</string>
+    <string name="crash_log">Error log</string>
+    <string name="crash_copy">Copy details</string>
+    <string name="crash_restart">Restart</string>
+    <string name="crash_close">Close</string>
+    <string name="crash_back">Back</string>
+    <string name="crash_copied">Copied</string>
+    <string name="bank_blocked">Banking apps are off limits: Sayofa does not open them or act inside them.</string>
 </resources>

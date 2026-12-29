@@ -23,7 +23,7 @@
         <intent><action android:name="android.intent.action.DIAL"/></intent>
     </queries>
 
-    <application android:label="@string/app_name" android:supportsRtl="true"
+    <application android:name=".SayofaApp" android:label="@string/app_name" android:supportsRtl="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.Sayofa" android:allowBackup="false"
@@ -38,6 +38,9 @@
         </activity>
 
         <!-- On-device local control & speed benchmark (no AI account or network) -->
+        <activity android:name=".CrashActivity" android:exported="false" android:excludeFromRecents="true"
+            android:theme="@style/Theme.Sayofa"/>
+
         <activity android:name=".SpeedCheckActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize"/>
 
