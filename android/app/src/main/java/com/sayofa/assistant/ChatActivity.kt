@@ -48,6 +48,11 @@ class ChatActivity : Activity() {
     private var muted = 0
     private var line = 0
 
+    /** The chat follows the app's interface language, the same way the home screen does. */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(Strings.localizedContext(newBase, Prefs(newBase).appLanguage))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
