@@ -1208,8 +1208,14 @@ class Agent(private val svc: AgentService) {
         svc.overlay.detail(step(cmd, obs))
         if (cmd.verb == "scroll") lastScroll = cmd.raw
         val out = svc.executor.run(cmd, obs, allowSensitive = allowSensitive)
-        task.log += "${cmd.raw} -> ${out.note}"
-        lastTaskSummary = "${cmd.raw} -> ${out.note}"
+        // Verification after the act: the visible change is the proof, or the log says "not sure" and names the gap.
+        val afterObs = runCatching {
+            svc.awaitIdle(quietMs = 160, maxMs = 700)
+            svc.screen.tree(forceFresh = true)
+        }.getOrNull()
+        val proof = if (afterObs != null) ActionProof.of(cmd, obs, afterObs, out.ok) else ActionProof.line(cmd.verb, out.ok, false, "")
+        task.log += "${cmd.raw} -> ${out.note} · $proof"
+        lastTaskSummary = "${cmd.raw} -> ${out.note} · $proof"
         if (out.ok) {
             val el = cmd.ref?.let { obs.element(it) }
             task.trace += MacroStep(

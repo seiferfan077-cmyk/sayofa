@@ -726,7 +726,9 @@ class OpenAIRealtimeClient(
                     if (interrupted()) break
                     val out = svc.executor.run(cmd, currentObs, allowSensitive = yolo || risk != null)
                     if (out.ok && !interrupted()) recorder.did(cmd.raw)
-                    log += "${cmd.raw} -> ${out.note}"
+                    val proofObs = if (cmd.verb in Cmd.DRAWING) null else runCatching { svc.screen.tree(forceFresh = true) }.getOrNull()
+                    val proof = if (proofObs != null) ActionProof.of(cmd, currentObs, proofObs, out.ok) else ActionProof.line(cmd.verb, out.ok, false, "")
+                    log += "${cmd.raw} -> ${out.note} · $proof"
                     if (!out.ok || interrupted()) break
                 }
             }
