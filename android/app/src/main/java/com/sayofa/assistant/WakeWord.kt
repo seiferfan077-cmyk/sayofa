@@ -37,23 +37,46 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
         private const val COOLDOWN_MS = 1200L
 
         /**
-         * «يا سيوفة» in the model's own tokens. Three spellings of the same phrase, so a fast or a drawn-out
-         * «يا سيوفا» both land.
+         * Every phrase the spotter listens for, written in the model's own tokens. The model is an English BPE
+         * model, so an Arabic phrase is spelled with the tokens that sound like it. A token that is not in
+         * tokens.txt makes the library refuse the whole engine, so [Phrase] entries are checked by a test.
          */
-        private val KEYWORD_LINES = listOf(
-            "▁YOU A ▁S E Y O ▁FA",
-            "▁YOU A ▁S E Y O ▁FA H",
-            "▁YOU A ▁SO F Y A",
+        internal val PHRASES = listOf(
+            // «يا سيوفة» — the original phrase, three spellings so a fast or drawn-out one still lands.
+            Phrase("▁YOU A ▁S E Y O ▁FA"),
+            Phrase("▁YOU A ▁S E Y O ▁FA H"),
+            Phrase("▁YOU A ▁SO F Y A"),
+            // «سيوفتي»
+            Phrase("▁S E Y O F T I", threshold = 0.40f),
+            // «سيوفه»
+            Phrase("▁S E Y O ▁FA", threshold = 0.40f),
+            // «سوفه» — short, so it needs a higher bar to avoid firing on ordinary speech.
+            Phrase("▁SO ▁FA", score = 1.5f, threshold = 0.50f),
+            // «سنوفه»
+            Phrase("▁S E N O ▁FA", threshold = 0.40f),
+            // «Hey sayofa» — the vocabulary has no ▁HEY, so "he" carries the same sound.
+            Phrase("▁HE ▁S E Y O ▁FA"),
+            // «Ok sayofa» — no ▁OK token either, so the two letters are spelled out.
+            Phrase("▁O K ▁S E Y O ▁FA"),
         )
+
+        /** One accepted phrase: the tokens, the boost it gets, and how sure the model has to be. */
+        internal data class Phrase(val tokens: String, val score: Float = 2.0f, val threshold: Float = 0.35f)
+
+        /** The model type spellings the library accepts for this model, in the order worth trying. */
+        private val MODEL_TYPES = listOf("zipformer2", "")
+
         private const val KEYWORD_SCORE = 2.0f
         private const val KEYWORD_THRESHOLD = 0.35f
 
-        private val MODEL_FILES = listOf(
-            "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
-            "decoder-epoch-12-avg-2-chunk-16-left-64.onnx",
-            "joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
-            "tokens.txt",
+        /** The model files, with the exact byte count each one has in the APK. */
+        private val MODEL_FILE_BYTES = linkedMapOf(
+            "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx" to 4_000_908L,
+            "decoder-epoch-12-avg-2-chunk-16-left-64.onnx" to 1_063_189L,
+            "joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx" to 163_380L,
+            "tokens.txt" to 5_006L,
         )
+        private val MODEL_FILES = MODEL_FILE_BYTES.keys.toList()
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -71,30 +94,48 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
 
     private fun modelDir(): File = File(context.filesDir, "kws").apply { mkdirs() }
 
-    /** Copies the model out of assets once; returns false when a file is missing. */
-    private fun ensureModelFiles(): Boolean = MODEL_FILES.all { name ->
+    /**
+     * Copies the model out of assets once and checks it against the packaged file by size. A copy left behind
+     * by an older install (wrong size) is replaced instead of being handed to the engine.
+     */
+    private fun ensureModelFiles(): Boolean = MODEL_FILE_BYTES.all { (name, bytes) ->
         val target = File(modelDir(), name)
-        if (target.exists() && target.length() > 0) return@all true
+        if (target.exists() && target.length() == bytes) return@all true
+        target.delete()
         runCatching {
             context.assets.open("kws/$name").use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
             }
-        }.isSuccess
+            target.length() == bytes
+        }.getOrDefault(false)
     }
 
-    /** The keywords file the spotter reads: the phrase, its boost, and its threshold. */
+    /** The keywords file the spotter reads: each phrase, its boost, and its threshold. */
     private fun writeKeywordsFile(): File {
         val file = File(modelDir(), "keywords.txt")
-        val body = KEYWORD_LINES.joinToString("\n") { "$it :$KEYWORD_SCORE #$KEYWORD_THRESHOLD" }
+        val body = PHRASES.joinToString("\n") { "${it.tokens} :${it.score} #${it.threshold}" }
         file.writeText(body + "\n")
         return file
     }
 
-    private fun buildSpotter(): KeywordSpotter? = runCatching {
+    private fun buildSpotter(): KeywordSpotter? {
         if (!ensureModelFiles()) {
             lastStatus = "ملفات كلمة التنبيه ناقصة على الجهاز"
             return null
         }
+        var lastError: String? = null
+        for (modelType in MODEL_TYPES) {
+            val attempt = runCatching { createSpotter(modelType) }
+            val engine = attempt.getOrNull()
+            if (engine != null) return engine
+            lastError = attempt.exceptionOrNull()?.message ?: "سبب غير معروف"
+        }
+        lastStatus = "نموذج كلمة التنبيه مشتغلش: $lastError"
+        L.w(TAG, lastStatus)
+        return null
+    }
+
+    private fun createSpotter(modelType: String): KeywordSpotter {
         val config = KeywordSpotterConfig(
             featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
             modelConfig = OnlineModelConfig(
@@ -105,7 +146,7 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
                 ),
                 tokens = File(modelDir(), MODEL_FILES[3]).absolutePath,
                 numThreads = 1,
-                modelType = "zipformer2",
+                modelType = modelType,
             ),
             keywordsFile = writeKeywordsFile().absolutePath,
             keywordsScore = KEYWORD_SCORE,
@@ -113,11 +154,9 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
             numTrailingBlanks = 1,
             maxActivePaths = 4,
         )
-        KeywordSpotter(context.assets, config)
-    }.getOrElse { error ->
-        lastStatus = "نموذج كلمة التنبيه مشتغلش: ${error.message ?: "سبب غير معروف"}"
-        L.w(TAG, lastStatus)
-        null
+        // The file overload, not the AssetManager one: the model lives in filesDir, and the asset overload
+        // validates every path through AAssetManager, where an absolute path never resolves.
+        return KeywordSpotter(config = config)
     }
 
     /** Starts listening. Returns false when it could not start, so the caller never claims it is listening. */
