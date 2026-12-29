@@ -69,6 +69,16 @@ class Apps(private val context: Context) {
     /** App names in Latin letters, as the launcher shows them. For the speech vocabulary. */
     fun labels(): List<String> = labelCache
 
+    /** The visible launcher name of one installed package, or null when it is not a launcher app. */
+    fun label(packageName: String?): String? {
+        packageName ?: return null
+        list().firstOrNull { it.third.packageName == packageName }?.let { return it.second }
+        return runCatching {
+            val pm = context.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+        }.getOrNull()
+    }
+
     /** The cached list at once; a stale list refreshes in the background for the next request. */
     private fun list(): List<Triple<String, String, ComponentName>> {
         if (cache.isEmpty()) return load()

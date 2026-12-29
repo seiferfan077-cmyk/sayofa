@@ -45,7 +45,15 @@ class Executor(private val svc: AgentService) {
     fun isPasswordInput(type: Int, vararg fieldCues: CharSequence?): Boolean =
         EditorSecurity.isSensitiveInputType(type, *fieldCues)
 
-    suspend fun run(cmd: Cmd, obs: Observation, allowSensitive: Boolean = false): Outcome = when (cmd.verb) {
+    suspend fun run(cmd: Cmd, obs: Observation, allowSensitive: Boolean = false): Outcome {
+        // Banking apps are off limits: nothing is tapped, typed or read inside one.
+        if (cmd.verb !in setOf("home", "back", "recents", "screenshot", "device_info") &&
+            BankGuard.isBank(obs.app, runCatching { svc.apps.label(obs.app) }.getOrNull())
+        ) return Outcome(false, BankGuard.NOTE)
+        return runUnchecked(cmd, obs, allowSensitive)
+    }
+
+    private suspend fun runUnchecked(cmd: Cmd, obs: Observation, allowSensitive: Boolean): Outcome = when (cmd.verb) {
         "tap", "long", "double" -> pointer(cmd, obs)
         "drag" -> drag(cmd, obs)
         "swipe" -> {
@@ -575,6 +583,7 @@ class Executor(private val svc: AgentService) {
             val suggestions = svc.apps.search(appName, limit = 6)
             return Outcome(false, "no installed app matched \"$appName\". Closest: ${suggestions.joinToString(", ")}")
         }
+        if (BankGuard.isBank(comp.packageName, svc.apps.label(comp.packageName))) return Outcome(false, BankGuard.NOTE)
         if (Teleport.nativeAppSearch(svc, comp, query)) {
             return Outcome(true, "searched \"$query\" in ${comp.packageName}")
         }
@@ -717,6 +726,7 @@ class Executor(private val svc: AgentService) {
             else " Use list_apps to see installed app names."
             return Outcome(false, "no installed app matched \"$name\".$hint")
         }
+        if (BankGuard.isBank(component.packageName, svc.apps.label(component.packageName))) return Outcome(false, BankGuard.NOTE)
         if (!svc.apps.launch(component)) return Outcome(false, "could not open \"$name\"")
         // Wait briefly for the launched app window to actually move to the foreground so the model sees it immediately.
         val until = SystemClock.uptimeMillis() + if (thenTapLabel.isNullOrBlank()) 1600 else 2600
