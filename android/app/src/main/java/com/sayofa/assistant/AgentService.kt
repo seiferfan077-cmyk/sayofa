@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Rect
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import android.service.quicksettings.TileService
 import android.view.KeyEvent
@@ -45,6 +46,8 @@ class AgentService : AccessibilityService(), Voice.Listener {
     lateinit var projectionStream: MediaProjectionStream
     private val uncaught = CoroutineExceptionHandler { _, e -> L.w(TAG, "uncaught service coroutine error: ${e.message ?: e.javaClass.simpleName}") }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + uncaught)
+    private var wakeRetries = 0
+    private var wakeLock: PowerManager.WakeLock? = null
 
     @Volatile var lastEventAt = 0L
     @Volatile var windowSerial = 0
@@ -58,7 +61,9 @@ class AgentService : AccessibilityService(), Voice.Listener {
     private var screenOffRegistered = false
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (sessionOn) endSession("screen locked")
+            // In wake mode the screen going off must not stop the keyword listener: staying awake for
+            // «يا سيوفة» while the phone is in a pocket is the whole point. Live mode still ends.
+            if (sessionOn && prefs.micMode != "wake") endSession("screen locked")
         }
     }
     private var sessionId = 0L
@@ -149,6 +154,16 @@ class AgentService : AccessibilityService(), Voice.Listener {
         if (prefs.resumeUntil > System.currentTimeMillis()) {
             prefs.resumeUntil = 0
             L.i(TAG, "auto-resuming session after system Settings pause")
+            startSession(listenNow = false)
+        }
+        // After a reboot, or the first time accessibility is switched on, the wake word has to arm itself.
+        // Before this, «يا سيوفة» only worked after the user opened the app and started a session by hand.
+        val canStartAlone = prefs.hasActiveCredentials &&
+            (prefs.provider != "sayofa" || prefs.screenshotConsent)
+        val micAllowed = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!sessionOn && prefs.micMode == "wake" && canStartAlone && micAllowed) {
+            L.i(TAG, "arming the wake word on service connect")
             startSession(listenNow = false)
         }
     }
@@ -337,7 +352,13 @@ class AgentService : AccessibilityService(), Voice.Listener {
             val vsIntent = Intent(this, VoiceService::class.java)
                 .putExtra(VoiceService.EXTRA_WITH_PROJECTION, withProjection)
             runCatching { startForegroundService(vsIntent) }
-                .onFailure { L.w(TAG, "foreground service failed: ${it.message}") }
+                .onFailure {
+                    L.w(TAG, "foreground service failed: ${it.message}")
+                    overlay.agentText(
+                        Prompt.problem(this, prefs.languageMode != "en", it.message ?: "foreground service failed"),
+                        6000,
+                    )
+                }
             agent.warm()
             apps.preload()
             TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
@@ -378,18 +399,18 @@ class AgentService : AccessibilityService(), Voice.Listener {
         }
         when {
             prefs.micMode == "live" -> {
-                wake.stop()
+                stopWake()
                 voice.start(oneShot = false)
                 overlay.state(AgentState.LISTENING)
             }
             prefs.micMode == "type" -> {
-                wake.stop()
+                stopWake()
                 voice.stop()
                 overlay.state(AgentState.IDLE)
                 if (listenNow) overlay.showCommandBar()
             }
             listenNow -> {
-                wake.stop()
+                stopWake()
                 voice.start(oneShot = true)
                 overlay.state(AgentState.LISTENING)
             }
@@ -398,7 +419,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
                 armWakeIfEnabled()
             }
             else -> {
-                wake.stop()
+                stopWake()
                 voice.stop()
                 overlay.state(AgentState.IDLE)
             }
@@ -413,29 +434,68 @@ class AgentService : AccessibilityService(), Voice.Listener {
         }
         agent.stopLive()
         voice.stop()
-        wake.stop()
+        stopWake()
         agent.warm()
         startSession(listenNow = false)
         L.i(TAG, "settings applied (provider=${prefs.provider}, micMode=${prefs.micMode}, live model=${prefs.geminiLiveModel})")
     }
 
     /** Arms the offline "Hey Jarvis" detector when micMode == "wake" and the mic is otherwise idle. */
+    /** Keeps the CPU awake while the keyword listener runs; a sleeping CPU never hears the phrase. */
+    private fun holdWakeLock() {
+        runCatching {
+            val pm = getSystemService(PowerManager::class.java) ?: return
+            if (wakeLock?.isHeld == true) return
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Sayofa:wake-word").apply {
+                setReferenceCounted(false)
+                acquire(12 * 60 * 60 * 1000L)
+            }
+        }.onFailure { L.w(TAG, "wake lock failed: ${it.message}") }
+    }
+
+    /** Stops the keyword listener and drops the wake lock with it. */
+    private fun stopWake() {
+        runCatching { wake.stop() }
+        releaseWakeLock()
+    }
+
+    private fun releaseWakeLock() {
+        runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
+        wakeLock = null
+    }
+
     fun armWakeIfEnabled() {
         if (!sessionOn || prefs.micMode != "wake" || agent.busy || agent.waiting || memory.isRecording || voice.listening) return
         if (agent.liveClient?.micStreaming == true) return
         // Only say the wake word is armed when the spotter actually started. A silent failure here used to leave
         // the pill showing WAKE while nothing was listening at all.
         if (wake.start()) {
+            wakeRetries = 0
+            holdWakeLock()
             overlay.state(AgentState.WAKE)
         } else {
             overlay.state(AgentState.IDLE)
             overlay.agentText(Prompt.problem(this, prefs.languageMode != "en", wake.status), 6000)
             AgentService.recordFault("WakeWord", wake.status.ifBlank { "wake word did not start" })
+            scheduleWakeRetry()
+        }
+    }
+
+    /** The microphone is often busy for a few seconds after a reboot or a call. Try again instead of staying off. */
+    private fun scheduleWakeRetry() {
+        if (wakeRetries >= 3) return
+        wakeRetries++
+        val waitMs = 10_000L * wakeRetries
+        L.i(TAG, "wake word will retry in ${waitMs}ms (attempt $wakeRetries)")
+        scope.launch {
+            delay(waitMs)
+            if (sessionOn && prefs.micMode == "wake" && !wake.active && !agent.busy) armWakeIfEnabled()
         }
     }
 
     private fun onWakeWordDetected() {
         if (!sessionOn || agent.busy || agent.waiting) return
+        releaseWakeLock()
         // A short tone so the user knows the phrase landed, before the bubble appears.
         wake.chime()
         if (agent.liveClient != null) {
@@ -449,7 +509,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
 
     fun startRecordingMacro(name: String) {
         if (!sessionOn) startSession(listenNow = false)
-        wake.stop()
+        stopWake()
         voice.stop()
         memory.startRecording(name)
         overlay.state(AgentState.RECORDING)
@@ -461,6 +521,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
     }
 
     fun endSession(reason: String = "unknown", notice: String? = null) {
+        releaseWakeLock()
         if (reason != "service destroyed") prefs.resumeUntil = 0
         if (!sessionOn) return
         sessionOn = false
@@ -475,7 +536,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
         memory.stopRecording(save = false)
         agent.stopLive()
         agent.stopTask(spoken = false)
-        wake.stop()
+        stopWake()
         voice.stop()
         val showPill = reason == "screen locked" || reason.contains("timed out", ignoreCase = true)
         if (notice != null) {
@@ -585,11 +646,11 @@ class AgentService : AccessibilityService(), Voice.Listener {
             intent.getStringExtra("task")?.let { if (!sessionOn) startSession(listenNow = false); agent.handle(it) }
             if (intent.getBooleanExtra("stop", false)) agent.stopTask(spoken = false)
             // Speech-to-text test without a voice. "stt_pcm" logs the text only. "stt_pcm_run" also runs the request.
-            intent.getStringExtra("stt_pcm")?.let { path -> wake.stop(); voice.testPcm(java.io.File(path), dry = true) }
+            intent.getStringExtra("stt_pcm")?.let { path -> stopWake(); voice.testPcm(java.io.File(path), dry = true) }
             intent.getStringExtra("stt_pcm_next")?.let { path -> voice.testPcmNext(java.io.File(path)) }
             intent.getStringExtra("stt_pcm_run")?.let { path ->
                 if (!sessionOn) startSession(listenNow = false)
-                wake.stop()
+                stopWake()
                 voice.testPcm(java.io.File(path), dry = false)
             }
             intent.getStringExtra("wake_pcm")?.let { path ->
