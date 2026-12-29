@@ -618,24 +618,23 @@ class Overlay(private val svc: AgentService) {
         private var cx = -1f; private var cy = -1f
         private var cursorAlpha = 0f
         private var cursorScale = 1f
-        private var cursorTilt = 0f
         private var lastMove = 0L
-        private val cursorW = dp(CURSOR_W_DP)
-        private val cursorH = dp(CURSOR_W_DP * CURSOR_ASPECT)
+
+        /** The pointer is the Sayofa mark inside a brown circle. It has no trail: it fades in, fades out and grows. */
+        private val pointerMark: Bitmap? by lazy {
+            runCatching { BitmapFactory.decodeResource(svc.resources, R.drawable.sayofa_mark_monochrome) }.getOrNull()
+        }
         private val cursorPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        private val cursorShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
-                cursorW * 0.46f,
-                cursorH * 0.56f,
-                cursorW * 0.42f,
-                intArrayOf(0x3D0F172A, 0x1A0F172A, 0x000F172A),
+                0f,
+                0f,
+                dp(CURSOR_RADIUS_DP * 2.1f),
+                intArrayOf(0x5C715E52, 0x26715E52, 0x00715E52),
                 floatArrayOf(0f, 0.55f, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
-        private val sparklePath = Path()
-        private val trail = ArrayList<Triple<Float, Float, Long>>()
-        private val sparkles = ArrayList<Sparkle>()
         private val ripples = ArrayList<Triple<Float, Float, Long>>()
         private val marks = ArrayList<Triple<Float, Float, String?>>()
         private val boxes = ArrayList<BoxMark>()
@@ -655,98 +654,45 @@ class Overlay(private val svc: AgentService) {
 
         fun reset() {
             animator?.cancel(); pressAnim?.cancel(); removeCallbacks(fadeCursor)
-            cx = -1f; cursorAlpha = 0f; cursorScale = 1f; cursorTilt = 0f
-            trail.clear(); sparkles.clear(); ripples.clear(); marks.clear()
+            cx = -1f; cursorAlpha = 0f; cursorScale = 1f
+            ripples.clear(); marks.clear()
             boxes.clear(); arrows.clear(); inks.clear(); bubbleText = null
         }
 
+        /**
+         * Moves the pointer to the middle of the target. There is no trail and no spin: it fades in as it starts
+         * moving and grows smoothly when it lands, which is easier on the eye.
+         */
         fun flyTo(x: Float, y: Float, press: Boolean) {
             animator?.cancel()
             removeCallbacks(fadeCursor)
             val hadPos = cx >= 0f
-            if (!hadPos) { cx = x; cy = y }
+            if (!hadPos) { cx = x; cy = y; cursorAlpha = 0f }
             val sx = cx; val sy = cy
             val dx = x - sx; val dy = y - sy
-            val dist = hypot(dx, dy)
-            val peakTilt = if (dist > dp(14f)) ((dx / dist) * 10f - (dy / dist) * 4f).coerceIn(-12f, 12f) else 0f
-            cursorAlpha = 1f
             lastMove = SystemClock.uptimeMillis()
-            if (hadPos && dist > dp(10f)) {
-                recordTrail(sx, sy, lastMove)
-            }
             animator = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 140
+                duration = 150
                 interpolator = DecelerateInterpolator()
                 addUpdateListener {
                     val f = it.animatedFraction
                     cx = sx + dx * f
                     cy = sy + dy * f
-                    cursorTilt = peakTilt * sin(f * Math.PI).toFloat()
-                    if (hadPos && dist > dp(10f)) recordTrail(cx, cy, SystemClock.uptimeMillis())
                     invalidate()
                 }
                 start()
             }
             if (press) {
                 pressAnim?.cancel()
-                pressAnim = ValueAnimator.ofFloat(0.78f, 1.0f).apply {
-                    duration = 200
-                    interpolator = android.view.animation.OvershootInterpolator(2.3f)
+                // Grow and settle at the moment of the tap: smooth, no overshoot, no bounce.
+                pressAnim = ValueAnimator.ofFloat(1f, CURSOR_PRESS_SCALE, 1f).apply {
+                    duration = 320
+                    interpolator = DecelerateInterpolator()
                     addUpdateListener { cursorScale = it.animatedValue as Float; invalidate() }
                     start()
                 }
-                spawnSparkles(x, y, lastMove)
             }
             postDelayed(fadeCursor, CURSOR_IDLE_MS + 30L)
-        }
-
-        private fun recordTrail(x: Float, y: Float, now: Long) {
-            val fx = if (width > 0 && x + cursorW > width - dp(4f)) -1f else 1f
-            val nearBottom = height > 0 && y + cursorH > height - dp(4f)
-            val tx = x + fx * cursorW * (if (nearBottom) 0.58f else 0.56f)
-            val ty = y + cursorH * (if (nearBottom) -0.34f else 0.58f)
-            val prev = trail.lastOrNull()
-            if (prev == null || hypot(tx - prev.first, ty - prev.second) >= dp(5f)) {
-                trail += Triple(tx, ty, now)
-                while (trail.size > 12) trail.removeAt(0)
-            }
-        }
-
-        private fun spawnSparkles(x: Float, y: Float, now: Long) {
-            val spread = dp(20f)
-            val colors = intArrayOf(0xFFFBBF24.toInt(), 0xFF38BDF8.toInt(), 0xFFFB7185.toInt(), Color.WHITE)
-            val angles = doubleArrayOf(-2.45, -1.35, -0.35, 2.35)
-            for (i in angles.indices) {
-                val r = spread * (0.85f + (i % 2) * 0.3f)
-                sparkles += Sparkle(
-                    x = x,
-                    y = y,
-                    dx = (cos(angles[i]) * r).toFloat(),
-                    dy = (sin(angles[i]) * r).toFloat(),
-                    color = colors[i],
-                    bornAt = now,
-                )
-            }
-            while (sparkles.size > 16) sparkles.removeAt(0)
-        }
-
-        private fun drawSparkle(canvas: Canvas, x: Float, y: Float, r: Float, color: Int, alpha: Int) {
-            val inner = r * 0.32f
-            sparklePath.reset()
-            sparklePath.moveTo(x, y - r)
-            sparklePath.lineTo(x + inner, y - inner)
-            sparklePath.lineTo(x + r, y)
-            sparklePath.lineTo(x + inner, y + inner)
-            sparklePath.lineTo(x, y + r)
-            sparklePath.lineTo(x - inner, y + inner)
-            sparklePath.lineTo(x - r, y)
-            sparklePath.lineTo(x - inner, y - inner)
-            sparklePath.close()
-            stroke.color = Color.argb((alpha * 0.7f).toInt(), 15, 23, 42)
-            stroke.strokeWidth = dp(1.8f)
-            canvas.drawPath(sparklePath, stroke)
-            fill.color = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
-            canvas.drawPath(sparklePath, fill)
         }
 
         fun ripple(x: Float, y: Float) { ripples += Triple(x, y, SystemClock.uptimeMillis()); invalidate() }
@@ -846,62 +792,41 @@ class Overlay(private val svc: AgentService) {
                 again = true
             }
 
-            // 6. Cute Sayofa Sunny Sky Glider Cursor + Soft Contrail Ribbon + Tap Sparkles
-            trail.removeAll { now - it.third > 240 }
-            if (trail.size >= 2) {
-                for (i in 1 until trail.size) {
-                    val p0 = trail[i - 1]
-                    val p1 = trail[i]
-                    val age = ((now - p1.third) / 240f).coerceIn(0f, 1f)
-                    val progress = i / trail.size.toFloat()
-                    val a = ((1f - age) * progress * 155f).toInt()
-                    if (a > 4) {
-                        val w = dp(1.5f + 3.5f * progress * (1f - age))
-                        stroke.color = Color.argb(a, 56, 189, 248)
-                        stroke.strokeWidth = w + dp(2f)
-                        canvas.drawLine(p0.first, p0.second, p1.first, p1.second, stroke)
-                        stroke.color = Color.argb((a * 1.15f).toInt().coerceAtMost(215), 255, 255, 255)
-                        stroke.strokeWidth = w
-                        canvas.drawLine(p0.first, p0.second, p1.first, p1.second, stroke)
-                    }
+            // 6. The pointer: the Sayofa mark inside a brown circle with a soft glow. No trail and no spinning.
+            // It fades in while it moves, fades out when it rests, and grows smoothly as it lands.
+            ripples.removeAll { now - it.third > 420 }
+            for (r in ripples) {
+                val t = ((now - r.third) / 420f).coerceIn(0f, 1f)
+                val rad = dp(12f) + dp(26f) * t
+                stroke.color = Color.argb((150 * (1f - t)).toInt(), 0x71, 0x5E, 0x52)
+                stroke.strokeWidth = dp(2.5f)
+                canvas.drawCircle(r.first, r.second, rad, stroke)
+                again = true
+            }
+
+            if (cx >= 0f) {
+                if (now - lastMove > CURSOR_IDLE_MS) {
+                    if (cursorAlpha > 0f) { cursorAlpha = (cursorAlpha - 0.06f).coerceAtLeast(0f); again = true }
+                } else if (cursorAlpha < 1f) {
+                    cursorAlpha = (cursorAlpha + 0.09f).coerceAtMost(1f)
+                    again = true
                 }
-                again = true
-            }
-
-            sparkles.removeAll { now - it.bornAt > 340 }
-            for (s in sparkles) {
-                val t = ((now - s.bornAt) / 340f).coerceIn(0f, 1f)
-                val easeOut = 1f - (1f - t) * (1f - t)
-                val sx = s.x + s.dx * easeOut
-                val sy = s.y + s.dy * easeOut
-                val r = dp(5.5f) * sin(t * Math.PI).toFloat().coerceAtLeast(0f)
-                val alpha = ((1f - t) * 240f).toInt()
-                if (r > 0.5f && alpha > 6) drawSparkle(canvas, sx, sy, r, s.color, alpha)
-                again = true
-            }
-
-            if (cx >= 0 && cursorAlpha > 0f) {
-                if (now - lastMove > CURSOR_IDLE_MS) cursorAlpha = (cursorAlpha - 0.05f).coerceAtLeast(0f)
-                val a = (255 * cursorAlpha).toInt()
-                // The pointer is a square inside a circle: a soft ring that shows where Sayofa is touching,
-                // with a solid square core. Same size, same tilt and same travel as before.
-                val radius = cursorW * 0.42f
-                canvas.save()
-                canvas.translate(cx, cy)
-                canvas.scale(cursorScale, cursorScale)
-                canvas.rotate(cursorTilt)
-                cursorShadowPaint.alpha = (a * 0.55f).toInt()
-                canvas.drawCircle(0f, radius * 0.28f, radius * 1.02f, cursorShadowPaint)
-                fill.color = Color.argb((a * 0.92f).toInt(), 0x71, 0x5E, 0x52)
-                canvas.drawCircle(0f, 0f, radius, fill)
-                stroke.color = Color.argb(a, 255, 255, 255)
-                stroke.strokeWidth = dp(1.6f)
-                canvas.drawCircle(0f, 0f, radius, stroke)
-                val side = radius * 0.78f
-                fill.color = Color.argb(a, 255, 255, 255)
-                canvas.drawRoundRect(RectF(-side / 2f, -side / 2f, side / 2f, side / 2f), dp(2f), dp(2f), fill)
-                canvas.restore()
-                if (now - lastMove > CURSOR_IDLE_MS && cursorAlpha > 0f) again = true
+                if (cursorAlpha > 0f) {
+                    val a = (255 * cursorAlpha).toInt()
+                    val radius = dp(CURSOR_RADIUS_DP) * cursorScale
+                    canvas.save()
+                    canvas.translate(cx, cy)
+                    glowPaint.alpha = (a * 0.45f).toInt()
+                    canvas.drawCircle(0f, 0f, radius * 2.1f, glowPaint)
+                    fill.color = Color.argb((a * 0.95f).toInt(), 0x71, 0x5E, 0x52)
+                    canvas.drawCircle(0f, 0f, radius, fill)
+                    pointerMark?.let { bmp ->
+                        val side = radius * 1.30f
+                        cursorPaint.alpha = a
+                        canvas.drawBitmap(bmp, null, RectF(-side / 2f, -side / 2f, side / 2f, side / 2f), cursorPaint)
+                    }
+                    canvas.restore()
+                }
             }
 
             // 7. Live Transcript / Status Bubble
@@ -963,7 +888,7 @@ class Overlay(private val svc: AgentService) {
         private var fromColor = AgentState.IDLE.color
         private val evaluator = ArgbEvaluator()
         private val ease = DecelerateInterpolator(1.6f)
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(2.4f); strokeCap = Paint.Cap.ROUND }
         private val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = dp(13.5f); isFakeBoldText = true; textAlign = Paint.Align.RIGHT }
         private var downX = 0f; private var downY = 0f; private var startY = 0; private var downAt = 0L
@@ -1022,8 +947,6 @@ class Overlay(private val svc: AgentService) {
             ring.alpha = 255
 
             val cx = w - h / 2; val cy = h / 2
-            paint.color = color
-            canvas.drawCircle(cx, cy, h / 2 - dp(5f), paint)
             if (es < 1f && from != state) drawIcon(canvas, from, cx, cy, ((1f - es) * 255).toInt())
             drawIcon(canvas, state, cx, cy, if (from == state) 255 else (es * 255).toInt())
 
@@ -1051,69 +974,56 @@ class Overlay(private val svc: AgentService) {
                 canvasView.postInvalidateOnAnimation()
         }
 
+        /** Sayofa's own drawings, decoded once. */
+        private val pillMarks = HashMap<Int, Bitmap?>()
+        private fun pillMark(res: Int): Bitmap? = pillMarks.getOrPut(res) {
+            runCatching { BitmapFactory.decodeResource(svc.resources, res) }.getOrNull()
+        }
+
+        /** The states where the session is working: they show the white square with Sayofa's waves. */
+        private fun working(st: AgentState) =
+            st != AgentState.IDLE && st != AgentState.WAKE && st != AgentState.DONE
+
+        /**
+         * The session mark. Working: Sayofa's waves drawing, black on a white square, pulsing gently.
+         * Muted: the grey circle with the muted microphone. Done: the check.
+         */
         private fun drawIcon(canvas: Canvas, st: AgentState, cx: Float, cy: Float, alpha: Int) {
             if (alpha <= 0) return
-            paint.color = Color.WHITE; paint.alpha = alpha
-            ring.color = Color.WHITE; ring.alpha = alpha
-            when (st) {
-                AgentState.WAKE -> {
-                    // Subtle breathing indigo mic icon — signals "Hey Jarvis" is armed offline.
-                    val pulse = 0.65f + 0.35f * sin(SystemClock.uptimeMillis() / 550.0).toFloat()
-                    paint.alpha = (alpha * pulse).toInt()
-                    canvas.drawRoundRect(RectF(cx - dp(3.6f), cy - dp(8f), cx + dp(3.6f), cy + dp(2f)), dp(3.6f), dp(3.6f), paint)
-                    ring.alpha = (alpha * pulse).toInt()
-                    canvas.drawArc(RectF(cx - dp(6.8f), cy - dp(3.5f), cx + dp(6.8f), cy + dp(5.5f)), 10f, 160f, false, ring)
-                    canvas.drawLine(cx, cy + dp(5.5f), cx, cy + dp(9f), ring)
-                }
-                AgentState.LISTENING, AgentState.FOLLOW_UP, AgentState.HEARING -> {
-                    val bw = dp(3.4f); val gap = dp(3.4f)
-                    val live = if (st == AgentState.HEARING) level else level * 0.35f
-                    val t = SystemClock.uptimeMillis() / 220.0
-                    for (i in -1..1) {
-                        val idle = if (st != AgentState.HEARING) dp(1.5f) * (1f + sin(t + i).toFloat()) else 0f
-                        val hgt = dp(7f) + idle + dp(14f) * live * (if (i == 0) 1f else 0.65f)
-                        val x = cx + i * (bw + gap)
-                        canvas.drawRoundRect(RectF(x - bw / 2, cy - hgt / 2, x + bw / 2, cy + hgt / 2), bw, bw, paint)
+            val r = dp(PILL_H) / 2f - dp(5f)
+            when {
+                working(st) -> {
+                    val pulse = 0.94f + 0.06f * sin(SystemClock.uptimeMillis() / 900.0).toFloat()
+                    val side = r * 2f * pulse
+                    paint.color = Color.argb(alpha, 255, 255, 255)
+                    canvas.drawRoundRect(
+                        RectF(cx - side / 2f, cy - side / 2f, cx + side / 2f, cy + side / 2f),
+                        side * 0.24f, side * 0.24f, paint,
+                    )
+                    pillMark(R.drawable.sayofa_mark_waves_black)?.let { bmp ->
+                        val s = side * 0.82f
+                        paint.alpha = alpha
+                        canvas.drawBitmap(bmp, null, RectF(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f), paint)
                     }
                 }
-                AgentState.IDLE -> {
-                    canvas.drawRoundRect(RectF(cx - dp(3.8f), cy - dp(8.5f), cx + dp(3.8f), cy + dp(2.5f)), dp(3.8f), dp(3.8f), paint)
-                    canvas.drawLine(cx - dp(8.5f), cy - dp(8.5f), cx + dp(8.5f), cy + dp(8.5f), ring)
-                }
-                AgentState.FINISHING -> {
-                    val step = (SystemClock.uptimeMillis() / 240) % 3
-                    for (i in -1..1) {
-                        paint.alpha = if (i + 1 == step.toInt()) alpha else alpha / 3
-                        canvas.drawCircle(cx + i * dp(6.8f), cy, dp(2.5f), paint)
+                st == AgentState.DONE -> {
+                    ring.color = Color.WHITE; ring.alpha = alpha
+                    val p = Path().apply {
+                        moveTo(cx - dp(6.5f), cy); lineTo(cx - dp(1.8f), cy + dp(4.8f)); lineTo(cx + dp(7.5f), cy - dp(5.8f))
                     }
-                    paint.alpha = alpha
-                }
-                AgentState.DONE -> {
-                    val p = Path().apply { moveTo(cx - dp(6.5f), cy); lineTo(cx - dp(1.8f), cy + dp(4.8f)); lineTo(cx + dp(7.5f), cy - dp(5.8f)) }
                     canvas.drawPath(p, ring)
                 }
-                AgentState.THINKING -> {
-                    val a = (SystemClock.uptimeMillis() % 1500) / 1500f * 360f
-                    canvas.drawArc(RectF(cx - dp(8.5f), cy - dp(8.5f), cx + dp(8.5f), cy + dp(8.5f)), a, 260f, false, ring)
-                }
-                AgentState.WAITING -> {
-                    // Live reacting mic waves inside red confirm orb so the user clearly sees hands-free voice is open!
-                    val bw = dp(3.2f); val gap = dp(3.2f)
-                    val t = SystemClock.uptimeMillis() / 220.0
-                    for (i in -1..1) {
-                        val idle = dp(1.5f) * (1f + sin(t + i).toFloat())
-                        val hgt = dp(6.5f) + idle + dp(13f) * level * (if (i == 0) 1f else 0.65f)
-                        val x = cx + i * (bw + gap)
-                        canvas.drawRoundRect(RectF(x - bw / 2, cy - hgt / 2, x + bw / 2, cy + hgt / 2), bw, bw, paint)
-                    }
-                }
-                AgentState.ACTING -> {
-                    val sz = dp(6.2f) + dp(1.1f) * sin(SystemClock.uptimeMillis() / 180.0).toFloat()
-                    canvas.drawRoundRect(RectF(cx - sz, cy - sz, cx + sz, cy + sz), dp(2.4f), dp(2.4f), paint)
-                }
-                AgentState.RECORDING -> {
-                    val r = dp(6.5f) + dp(1.5f) * sin(SystemClock.uptimeMillis() / 200.0).toFloat()
+                else -> {
+                    // Muted, and still breathing slowly while the wake word is armed.
+                    val breathe = if (st == AgentState.WAKE) 0.72f + 0.28f * sin(SystemClock.uptimeMillis() / 620.0).toFloat() else 1f
+                    val a = (alpha * breathe).toInt()
+                    paint.color = Color.argb(a, 0x46, 0x55, 0x69)
                     canvas.drawCircle(cx, cy, r, paint)
+                    pillMark(R.drawable.sayofa_mark_muted)?.let { bmp ->
+                        val s = r * 1.5f
+                        paint.alpha = a
+                        canvas.drawBitmap(bmp, null, RectF(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f), paint)
+                    }
                 }
             }
             paint.alpha = 255; ring.alpha = 255
@@ -1162,10 +1072,8 @@ class Overlay(private val svc: AgentService) {
         const val PILL_H = 44f
         const val ANIM_MS = 240L
         const val MIN_DWELL_MS = 280L
-        const val CURSOR_W_DP = 40f
-        const val CURSOR_ASPECT = 228f / 256f
-        const val CURSOR_TIP_X = 0.0436f
-        const val CURSOR_TIP_Y = 0.0489f
+        const val CURSOR_RADIUS_DP = 25f
+        const val CURSOR_PRESS_SCALE = 1.28f
         const val CURSOR_IDLE_MS = 4500L
     }
 }
