@@ -469,4 +469,12 @@
     <string name="keys_hint">الصق المفتاح</string>
     <string name="keys_clear">مسح</string>
     <string name="keys_saved">اتحفظ</string>
+    <string name="keepalive_desc">كلمة التنبيه بتفضل شغالة والشاشة مقفولة بس لو الاتنين دول مظبوطين.</string>
+    <string name="keepalive_battery">توفير البطارية</string>
+    <string name="keepalive_autostart">التشغيل التلقائي</string>
+    <string name="keepalive_state_ok">مظبوط</string>
+    <string name="keepalive_state_missing">ناقص</string>
+    <string name="keepalive_state_unknown">مش قادر أتأكد</string>
+    <string name="keepalive_why">لو واحد منهم ناقص، سيوفة بيبطّل يسمع بعد شوية من ما الشاشة تنطفئ.</string>
+    <string name="keepalive_open">افتح</string>
 </resources>

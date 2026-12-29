@@ -933,7 +933,14 @@ class Agent(private val svc: AgentService) {
                 Prompt.isVisualApp(obs.pkg, obs.app) ||
                 Prompt.drawing(task.text) || (n == 1 && Prompt.visual(task.text))
         }
-        if (wantImage) {
+        // A verification code on screen stays on the phone: no screenshot of it goes to the model.
+        val codeOnScreen = SensitiveScreen.hasVerificationCode(obs)
+        if (wantImage && codeOnScreen) {
+            obs.image = null
+            obs.somAnnotated = false
+            log("screenshot withheld: a verification code is on screen")
+        }
+        if (wantImage && !codeOnScreen) {
             val useSom = prefs.setOfMarks && (obs.labelled < 8 || (task?.stuck ?: 0) > 0)
             obs.image = svc.screen.captureClean(maxDim = 960, quality = 78, somFor = if (useSom) obs else null)
             obs.somAnnotated = useSom && obs.image != null

@@ -469,4 +469,12 @@
     <string name="keys_hint">Paste the key</string>
     <string name="keys_clear">Clear</string>
     <string name="keys_saved">Saved</string>
+    <string name="keepalive_desc">The wake word only survives the screen going off when these two are set.</string>
+    <string name="keepalive_battery">Battery optimisation</string>
+    <string name="keepalive_autostart">Autostart</string>
+    <string name="keepalive_state_ok">set</string>
+    <string name="keepalive_state_missing">missing</string>
+    <string name="keepalive_state_unknown">cannot tell</string>
+    <string name="keepalive_why">If either is missing, Sayofa stops listening a while after the screen turns off.</string>
+    <string name="keepalive_open">Open</string>
 </resources>

@@ -904,7 +904,10 @@ class MainActivity : Activity() {
         val current = steps.indexOfFirst { !it.second }
         if (current < 0) {
             if (!prefs.finishedPractice) { setupBanner.visibility = View.GONE; return }
-            if (isBatteryUnrestricted() || prefs.dismissedBatteryTip) {
+            // Show the card when either switch is missing: on MIUI the autostart switch alone is enough to kill
+            // the wake word, and it used to be invisible because only the battery state was checked.
+            val autostartBlocked = KeepAlive.isMiui() && KeepAlive.autostartAllowed(this) != true
+            if ((isBatteryUnrestricted() && !autostartBlocked) || prefs.dismissedBatteryTip) {
                 setupBanner.visibility = View.GONE
             } else {
                 setupBanner.visibility = View.VISIBLE
@@ -1205,14 +1208,56 @@ class MainActivity : Activity() {
         }, lp(bottom = 14))
     }
 
+    /**
+     * The two switches that decide whether the wake word survives the screen going off.
+     * The state is read from the phone, so the card says what is actually missing instead of a generic tip.
+     */
     private fun batteryTipCard() = card().apply {
         addView(TextView(this@MainActivity).apply {
             text = getString(R.string.battery_tip_title); textSize = 15f
             setTextColor(textPrimary); setTypeface(typeface, Typeface.BOLD)
         }, lp(bottom = 4))
-        addView(setupDetail(getString(R.string.battery_tip_desc)), lp(bottom = 10))
-        addView(pillButton(getString(R.string.btn_allow), accentBlue) { requestUnrestrictedBattery() })
+        addView(setupDetail(getString(R.string.keepalive_desc)), lp(bottom = 10))
+
+        val batteryOk = isBatteryUnrestricted()
+        addView(keepAliveRow(
+            label = getString(R.string.keepalive_battery),
+            ok = batteryOk,
+            state = getString(if (batteryOk) R.string.keepalive_state_ok else R.string.keepalive_state_missing),
+        ) { requestUnrestrictedBattery() }, lp(bottom = 8))
+
+        if (KeepAlive.isMiui()) {
+            val auto = KeepAlive.autostartAllowed(this@MainActivity)
+            addView(keepAliveRow(
+                label = getString(R.string.keepalive_autostart),
+                ok = auto,
+                state = when (auto) {
+                    true -> getString(R.string.keepalive_state_ok)
+                    false -> getString(R.string.keepalive_state_missing)
+                    null -> getString(R.string.keepalive_state_unknown)
+                },
+            ) { KeepAlive.openAutostart(this@MainActivity) }, lp(bottom = 8))
+        }
+        addView(setupDetail(getString(R.string.keepalive_why)), lp(bottom = 6))
         addView(setupLink(getString(R.string.btn_not_now)) { prefs.dismissedBatteryTip = true; refresh() }, lp(top = 6))
+    }
+
+    /** One switch: what it is, whether it is on, and a button that opens the exact settings screen. */
+    private fun keepAliveRow(label: String, ok: Boolean?, state: String, onOpen: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(TextView(this@MainActivity).apply {
+            text = (if (ok == true) "✓  " else if (ok == false) "✗  " else "?  ") + label
+            textSize = 14f
+            setTextColor(if (ok == true) accentGreen else if (ok == false) accentRed else textMuted)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(TextView(this@MainActivity).apply {
+            text = state
+            textSize = 12.5f
+            setTextColor(textMuted)
+            setPadding(0, 0, dp(10f), 0)
+        })
+        addView(pillButton(getString(R.string.keepalive_open), accentBlue, large = false) { onOpen() })
     }
 
     private fun setupDetail(s: String) = TextView(this).apply {
