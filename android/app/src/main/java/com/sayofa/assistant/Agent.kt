@@ -913,6 +913,7 @@ class Agent(private val svc: AgentService) {
         }
     }
 
+    private var warnedNoScreenshot = false
     private var lastActStamp: String? = null
     private var repeatedNoChange = 0
 
@@ -953,6 +954,15 @@ class Agent(private val svc: AgentService) {
             val useSom = prefs.setOfMarks && (obs.labelled < 8 || (task?.stuck ?: 0) > 0)
             obs.image = svc.screen.captureClean(maxDim = 960, quality = 78, somFor = if (useSom) obs else null)
             obs.somAnnotated = useSom && obs.image != null
+            // A capture that silently returns nothing leaves the agent working blind. Say it once, in the log,
+            // and once on screen so the user knows why Sayofa is asking or guessing.
+            if (obs.image == null) {
+                log("screenshot failed: the agent is working from the element table only")
+                if (!warnedNoScreenshot) {
+                    warnedNoScreenshot = true
+                    svc.overlay.agentText(Prompt.problem(svc, prefs.languageMode != "en", "screenshot unavailable"), 4000)
+                }
+            }
         }
         return obs
     }
