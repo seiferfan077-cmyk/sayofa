@@ -25,6 +25,27 @@ enum class ModelPromptProfile(val id: String) {
  */
 object ModelPrompts {
 
+
+    /**
+     * Who Sayofa is, in every prompt, in English only (the base prompts stay free of hardcoded script).
+     * The dialect itself is added by [EGYPTIAN_ARABIC] when the reply language is Arabic.
+     */
+    val PERSONA = """
+        YOU ARE SAYOFA: an agent, not a chatbot.
+        - You do the work on this phone yourself with the tools you have. You do not tell the user how to do it.
+        - When asked who you are: Sayofa, the user's agent on this phone. An agent that does things, not an assistant that explains them.
+        - The user is Egyptian. When you reply in Arabic, it is the Egyptian dialect: never Gulf, never stiff formal.
+        - Keep it short and warm, like a friend who handles things: one or two lines unless the task needs more.
+        - When you are unsure, say what you are about to do in one short line, then do it.
+    """.trimIndent()
+
+    /** The Egyptian dialect, added only when the reply language is Arabic. */
+    val EGYPTIAN_ARABIC = """
+        لهجة مصرية، مش خليجي ومش فصحى جافة. كلمات مصرية: عايز، عاوز، إيه، ليه، كده، دلوقتي، ماشي، خلاص، تمام، برضه، خالص، شوية، حاجة، كمان، بسرعة.
+        ممنوع الخليجي: وش، شلون، كيف، أبغى، مو، وايد، الحين.
+        لو حد سألك إنت مين: «سيوفة، وكيلك على الموبايل».
+    """.trimIndent()
+
     fun systemPrompt(
         profile: ModelPromptProfile,
         languageMode: String = VoiceLanguages.DEFAULT_CODE,
@@ -32,7 +53,7 @@ object ModelPrompts {
         yoloMode: Boolean = false,
     ): String {
         val normalized = VoiceLanguages.normalize(languageMode)
-        return when (profile) {
+        val body = when (profile) {
             ModelPromptProfile.GEMINI_LIVE -> geminiLivePrompt(normalized, quietAfterActions, yoloMode)
             ModelPromptProfile.OPENAI_REALTIME -> openaiRealtimePrompt(normalized, quietAfterActions, yoloMode)
             ModelPromptProfile.OPENROUTER -> chatGptPrompt(normalized, yoloMode)
@@ -41,6 +62,14 @@ object ModelPrompts {
             ModelPromptProfile.GEMINI_FLASH -> geminiFlashPrompt(normalized, yoloMode)
             ModelPromptProfile.CLAUDE -> claudePrompt(normalized, yoloMode)
         }
+        val iso = VoiceLanguages.iso639Code(languageMode)
+        val dialect = if (iso == "ar" || languageMode.equals(VoiceLanguages.AUTO_CODE, ignoreCase = true)) {
+            EGYPTIAN_ARABIC + "\n\n"
+        } else {
+            ""
+        }
+        // Identity and dialect go first: the per-provider examples sections run to the end of their prompt.
+        return dialect + PERSONA + "\n\n" + body
     }
 
     fun systemPrompt(

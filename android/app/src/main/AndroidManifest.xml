@@ -39,6 +39,10 @@
             </intent-filter>
         </activity>
 
+        <!-- The chat: type a task, the agent runs it in the background -->
+        <activity android:name=".ChatActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize"/>
+
         <!-- On-device local control & speed benchmark (no AI account or network) -->
         <activity android:name=".CrashActivity" android:exported="false" android:excludeFromRecents="true"
             android:theme="@style/Theme.Sayofa"/>

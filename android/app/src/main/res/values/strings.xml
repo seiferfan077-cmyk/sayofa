@@ -493,4 +493,12 @@
     <string name="setup_access_dropped_desc">It was on, and the phone turned it off by itself. Xiaomi phones do this after the battery saver or a memory clean. Open the accessibility settings and switch Sayofa Controls on again. Your other settings stay.</string>
     <string name="notif_service_dropped_title">Sayofa stopped</string>
     <string name="notif_service_dropped_text">The phone switched Sayofa Controls off. Tap to switch it back on.</string>
+    <string name="chat_title">سيوفة</string>
+    <string name="chat_subtitle">وكيلك على الموبايل</string>
+    <string name="chat_open">الشات</string>
+    <string name="chat_hint">اكتب اللي عايزه…</string>
+    <string name="chat_send">ابعت</string>
+    <string name="chat_close">رجوع</string>
+    <string name="chat_welcome">أهلاً، أنا سيوفة. اكتب اللي عايزه وأنا أعمله، وأقدر أكمّل وأنا في الخلفية.</string>
+    <string name="chat_need_service">التحكم مقفول. افتح صلاحية «سيوفة» من إعدادات إمكانية الوصول الأول.</string>
 </resources>

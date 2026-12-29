@@ -182,6 +182,7 @@ class Overlay(private val svc: AgentService) {
 
     @SuppressLint("ClickableViewAccessibility")
     fun showAnswer(text: String, anchorBounds: Rect? = null, onFollowUp: (String) -> Unit) = main.post {
+        ChatLog.append(svc, user = false, text = text, kind = ChatEntry.KIND_ANSWER)
         hideAnswerNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val uiRtl = Strings.isRtl(svc.prefs.appLanguage)
@@ -606,8 +607,16 @@ class Overlay(private val svc: AgentService) {
     fun arrow(x1: Float, y1: Float, x2: Float, y2: Float, label: String?) = main.post { canvasView.arrow(x1, y1, x2, y2, label) }
     fun inkStroke(colorName: String, widthDp: Float, pts: FloatArray) = main.post { canvasView.ink(colorName, widthDp, pts) }
     fun clearMarks() = main.post { canvasView.clearMarks() }
-    fun userText(text: String) = main.post { canvasView.bubble(text, user = true, holdMs = 3600) }
-    fun agentText(text: String, holdMs: Long = 5500) = main.post { canvasView.bubble(text, user = false, holdMs = holdMs) }
+    fun userText(text: String) = main.post {
+        ChatLog.append(svc, user = true, text = text)
+        canvasView.bubble(text, user = true, holdMs = 3600)
+    }
+
+    fun agentText(text: String, holdMs: Long = 5500) = main.post {
+        // Long-lived lines are real answers or questions; the short ones are passing status and stay out.
+        if (holdMs >= 3_000L) ChatLog.append(svc, user = false, text = text, kind = ChatEntry.KIND_NOTE)
+        canvasView.bubble(text, user = false, holdMs = holdMs)
+    }
 
     // ---- Full-Screen Sayofa Canvas (Expressive Pointer, Boxes, Arrows, Vector Ink, Status Capsule) ----
 

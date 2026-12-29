@@ -87,7 +87,6 @@ class MainActivity : Activity() {
     private lateinit var updateBox: LinearLayout
     private lateinit var cockpitMain: LinearLayout
     private var showKeyEntry = false
-    private var pendingRequest: String? = null
     private var showMoreAi = false
     private var checkingKey = false
     private lateinit var faultCardBox: LinearLayout
@@ -817,6 +816,8 @@ class MainActivity : Activity() {
         }
         super.onResume()
         AgentService.onStateChanged = { runOnUiThread { refresh() } }
+        // A task typed in the chat can reach the session only after the sharing permission is granted here.
+        AgentService.instance?.let { svc -> if (svc.sessionOn) deliverPending(svc) }
         memory.load()
         continueRestriction()
         refresh()
@@ -1561,6 +1562,10 @@ class MainActivity : Activity() {
                     refresh()
                 }
             })
+        }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
+
+        row.addView(chip(getString(R.string.chat_open), R.drawable.ic_chat) {
+            startActivity(Intent(this, ChatActivity::class.java))
         }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
 
         val autoLabel = getString(R.string.lang_auto)
@@ -2697,7 +2702,11 @@ class MainActivity : Activity() {
 
     private val shareRequest = ShareRequest()
 
-    private companion object {
+    companion object {
+        /** A task typed in the chat while the session still has to start; delivered once it is up. */
+        @Volatile
+        internal var pendingRequest: String? = null
+
         const val REQ_MIC_AND_START = 101
         const val REQ_SETUP_MIC = 102
         const val REQ_MEDIA_PROJECTION = 103

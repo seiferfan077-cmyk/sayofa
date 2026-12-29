@@ -108,7 +108,11 @@ class Prefs(context: Context) {
     var languages: String get() = str("languages", "ar-EG,en-US"); set(v) = put("languages", v)
     /** Strict spoken/audio-input & reply language mode: "en" (default, "auto" on an Arabic phone), or any preset/custom BCP-47 code. */
     var languageMode: String
-        get() = VoiceLanguages.normalize(sp.getString("language_mode", null) ?: if (Strings.deviceDefault() == Strings.LANG_AR) "auto" else null)
+        get() = VoiceLanguages.normalize(
+            sp.getString("language_mode", null)
+                // Sayofa speaks Egyptian Arabic by default on an Arabic phone, not "auto" and not English.
+                ?: if (Strings.deviceDefault() == Strings.LANG_AR) "ar-EG" else null,
+        )
         set(v) = put("language_mode", VoiceLanguages.normalize(v))
     val language get() = languageList.first()
     val languageList get() = languages.split(',').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("en-US", "ar-JO") }

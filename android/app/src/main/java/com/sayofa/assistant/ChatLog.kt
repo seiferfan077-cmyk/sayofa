@@ -1,0 +1,107 @@
+package com.sayofa.assistant
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/** One line of the chat: what the user asked, what the agent answered, or a short status note. */
+data class ChatEntry(
+    val id: Long,
+    val at: Long,
+    val user: Boolean,
+    val text: String,
+    val kind: String = KIND_TEXT,
+) {
+    fun toJson() = JSONObject().put("id", id).put("at", at).put("u", user).put("t", text).put("k", kind)
+
+    companion object {
+        const val KIND_TEXT = "text"
+        const val KIND_ANSWER = "answer"
+        const val KIND_NOTE = "note"
+
+        fun fromJson(o: JSONObject) = ChatEntry(
+            id = o.optLong("id"),
+            at = o.optLong("at"),
+            user = o.optBoolean("u"),
+            text = o.optString("t"),
+            kind = o.optString("k", KIND_TEXT),
+        )
+    }
+}
+
+/**
+ * The chat transcript on the phone: every task typed and every reply given, newest last, capped.
+ * Leaving the chat or the app does not lose the thread, and a repeated line arriving twice in a row
+ * (the overlay echoes what was just typed) is stored once.
+ */
+object ChatLog {
+    private const val FILE = "sayofa_chat.json"
+    private const val MAX = 400
+    private const val ECHO_MS = 5_000L
+
+    private val entries = ArrayList<ChatEntry>()
+    private val lock = Any()
+    private var seq = 1L
+    private var loaded = false
+
+    @Volatile
+    private var listener: ((ChatEntry) -> Unit)? = null
+
+    fun load(ctx: Context) {
+        synchronized(lock) {
+            if (loaded) return
+            loaded = true
+            runCatching {
+                val file = File(ctx.applicationContext.filesDir, FILE)
+                if (!file.exists()) return
+                val array = JSONArray(file.readText())
+                for (i in 0 until array.length()) {
+                    val entry = ChatEntry.fromJson(array.getJSONObject(i))
+                    entries += entry
+                    if (entry.id >= seq) seq = entry.id + 1
+                }
+            }
+        }
+    }
+
+    fun snapshot(): List<ChatEntry> = synchronized(lock) { entries.toList() }
+
+    fun setListener(value: ((ChatEntry) -> Unit)?) {
+        listener = value
+    }
+
+    /** Appends a line, or returns null when it repeats the previous one within [ECHO_MS]. */
+    fun append(ctx: Context, user: Boolean, text: String, kind: String = ChatEntry.KIND_TEXT): ChatEntry? {
+        val body = text.trim()
+        if (body.isEmpty()) return null
+        val app = ctx.applicationContext
+        load(app)
+        val entry = synchronized(lock) {
+            val last = entries.lastOrNull()
+            if (last != null && last.user == user && last.text == body &&
+                System.currentTimeMillis() - last.at < ECHO_MS
+            ) {
+                return null
+            }
+            val fresh = ChatEntry(seq++, System.currentTimeMillis(), user, body, kind)
+            entries += fresh
+            while (entries.size > MAX) entries.removeAt(0)
+            runCatching {
+                File(app.filesDir, FILE).writeText(
+                    JSONArray().apply { entries.forEach { put(it.toJson()) } }.toString(),
+                )
+            }
+            fresh
+        }
+        listener?.invoke(entry)
+        return entry
+    }
+
+    fun clear(ctx: Context) {
+        synchronized(lock) {
+            entries.clear()
+            runCatching { File(ctx.applicationContext.filesDir, FILE).delete() }
+        }
+    }
+}
