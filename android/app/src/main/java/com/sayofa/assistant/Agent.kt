@@ -1175,6 +1175,20 @@ class Agent(private val svc: AgentService) {
             }
             "note" -> { task.notes += cmd.text ?: ""; return null }
             // The one thing the agent can keep on the phone: a preference or a fact about the user.
+            // The plan before acting, and the reason behind a step: kept on the phone, and shown once.
+            "plan" -> {
+                cmd.text?.trim()?.takeIf { it.isNotEmpty() }?.let { plan ->
+                    ThinkStore.plan(svc, task.id, task.text, plan)
+                    svc.overlay.agentText(ThinkFormat.planLine(plan), 4000)
+                }
+                return null
+            }
+            "why" -> {
+                cmd.text?.trim()?.takeIf { it.isNotEmpty() }?.let { reason ->
+                    ThinkStore.why(svc, task.id, task.text, reason)
+                }
+                return null
+            }
             "remember" -> {
                 cmd.text?.trim()?.takeIf { it.isNotEmpty() }?.let { fact ->
                     Facts.remember(svc, fact)
