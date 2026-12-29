@@ -15,6 +15,8 @@ class Task(val id: String, var text: String) {
     var extraContext: String? = null
     var lastAgentMessage: String? = null
     var lastApp: String = ""
+    /** True once this task already retried itself after a dropped connection, so it cannot loop. */
+    var retriedAfterTransient: Boolean = false
 }
 
 object Prompt {

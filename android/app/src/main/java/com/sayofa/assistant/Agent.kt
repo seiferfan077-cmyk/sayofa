@@ -858,7 +858,16 @@ class Agent(private val svc: AgentService) {
                 log("task failed: ${e.message}")
                 val msg = e.message ?: e.javaClass.simpleName
                 AgentService.recordFault(providerDisplayName(), msg)
-                svc.overlay.agentText(Prompt.problem(svc, userArabic, msg), 8000)
+                // A dropped connection or a busy server is not the end of the task: retry it once, quietly,
+                // before telling the user something went wrong.
+                if (!task.retriedAfterTransient && RetryPolicy.isTransient(msg)) {
+                    task.retriedAfterTransient = true
+                    log("transient failure, retrying the task once: $msg")
+                    svc.overlay.agentText(Prompt.problem(svc, userArabic, msg), 2500)
+                    main.post { startTask(task.text, null) }
+                } else {
+                    svc.overlay.agentText(Prompt.problem(svc, userArabic, msg), 8000)
+                }
             } finally {
                 // Mark NOT busy BEFORE updating pill or re-arming WakeWord (fixes pill stuck on WAITING & WakeWord not re-arming!).
                 if (current === task) current = null
