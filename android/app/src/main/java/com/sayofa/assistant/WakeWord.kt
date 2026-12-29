@@ -33,6 +33,7 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
         private const val SAMPLE_RATE = 16000
         private const val CHUNK_SAMPLES = 1600            // 100 ms of audio per read
         private const val MAX_FAILED_READS = 50           // about five seconds of silence from the microphone
+        private const val MAX_RECOVERIES = 3
         private const val COOLDOWN_MS = 1200L
 
         /**
@@ -177,6 +178,35 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
         }
     }
 
+    /** A call holds the microphone; reading during one is what makes a wake word die quietly. */
+    private fun inCall(): Boolean = runCatching {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.mode == AudioManager.MODE_IN_CALL || am.mode == AudioManager.MODE_IN_COMMUNICATION
+    }.getOrDefault(false)
+
+    /** Opens a fresh AudioRecord and starts it. Null when the microphone will not start. */
+    private fun openRecorder(): AudioRecord? {
+        val created = runCatching {
+            AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                maxOf(
+                    AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT),
+                    CHUNK_SAMPLES * 2 * 4,
+                ),
+            )
+        }.getOrNull() ?: return null
+        val started = runCatching { created.startRecording() }.isSuccess &&
+            created.recordingState == AudioRecord.RECORDSTATE_RECORDING
+        if (!started) {
+            runCatching { created.release() }
+            return null
+        }
+        return created
+    }
+
     private fun pump(recorder: AudioRecord, engine: KeywordSpotter) {
         val stream = runCatching { engine.createStream() }.getOrNull()
         if (stream == null) {
@@ -184,30 +214,58 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
             lastStatus = "الاستماع وقف: النموذج مارضيش يفتح مسار صوت"
             return
         }
-        val started = runCatching { recorder.startRecording() }.isSuccess &&
-            recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING
-        if (!started) {
-            running = false
-            lastStatus = "الاستماع وقف: الميكروفون مارضيش يبدأ تسجيل"
-            runCatching { stream.release() }
-            return
+        var current = recorder
+        if (current.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+            runCatching { current.release() }
+            current = openRecorder() ?: run {
+                running = false
+                lastStatus = "الاستماع وقف: الميكروفون مارضيش يبدأ تسجيل"
+                runCatching { stream.release() }
+                return
+            }
+            this.record = current
         }
         val buffer = ShortArray(CHUNK_SAMPLES)
         val floats = FloatArray(CHUNK_SAMPLES)
         var failedReads = 0
+        var recoveries = 0
         while (running) {
-            val read = runCatching { recorder.read(buffer, 0, buffer.size) }.getOrDefault(0)
+            // During a call the microphone belongs to the call. Wait it out instead of failing.
+            if (inCall()) {
+                failedReads = 0
+                Thread.sleep(250L)
+                continue
+            }
+            val read = runCatching { current.read(buffer, 0, buffer.size) }.getOrDefault(0)
             if (read <= 0) {
                 failedReads++
                 if (failedReads >= MAX_FAILED_READS) {
-                    running = false
-                    lastStatus = "الاستماع وقف: الميكروفون مش بيرجّع صوت (يمكن تطبيق تاني بيستخدمه)"
-                    break
+                    // The microphone was taken (another app, a permission change, a call ending badly).
+                    // Reopen it instead of giving up: a wake word that dies on its own is worse than none.
+                    failedReads = 0
+                    recoveries++
+                    if (recoveries > MAX_RECOVERIES) {
+                        running = false
+                        lastStatus = "الاستماع وقف: الميكروفون مش بيرجّع صوت بعد $MAX_RECOVERIES محاولات"
+                        break
+                    }
+                    lastStatus = "بتحاول تشغّل الميكروفون تاني ($recoveries)"
+                    runCatching { current.stop() }
+                    runCatching { current.release() }
+                    Thread.sleep(400L * recoveries)
+                    val again = openRecorder()
+                    if (again == null) continue
+                    current = again
+                    this.record = again
+                    runCatching { engine.reset(stream) }
+                    lastStatus = ""
+                    continue
                 }
                 Thread.sleep(20L)
                 continue
             }
             failedReads = 0
+            recoveries = 0
             for (i in 0 until read) floats[i] = buffer[i] / 32768.0f
             val detected = runCatching {
                 stream.acceptWaveform(floats.copyOf(read), SAMPLE_RATE)
@@ -220,6 +278,7 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) {
             }.getOrDefault(false)
             if (detected) fire()
         }
+        runCatching { current.release() }
         runCatching { stream.release() }
     }
 
