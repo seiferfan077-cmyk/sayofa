@@ -2041,6 +2041,8 @@ class MainActivity : Activity() {
         permList.addView(accessRow(getString(R.string.perm_accessibility), access) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
+        // The exact answer the system gave, so a phone that stores it differently can be read instead of guessed.
+        permList.addView(setupDetail(runCatching { Access.diagnosticLine(this) }.getOrDefault("")))
         permList.addView(divider())
         permList.addView(accessRow(getString(R.string.perm_microphone), mic) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
