@@ -1465,6 +1465,7 @@ class MainActivity : Activity() {
         keyRow(getString(R.string.keys_deepseek), prefs.deepseekKey) { prefs.deepseekKey = it }
         keyRow(getString(R.string.keys_openai), prefs.openaiKey) { prefs.openaiKey = it }
         keyRow(getString(R.string.keys_openrouter), prefs.openrouterKey) { prefs.openrouterKey = it }
+        keyRow(getString(R.string.keys_cloud_browser), prefs.cloudBrowserKey) { prefs.cloudBrowserKey = it }
         body.addView(TextView(this).apply {
             text = getString(R.string.keys_chatgpt) + ": " + getString(if (prefs.chatGptSignedIn) R.string.keys_set else R.string.keys_missing)
             setTextColor(DivePalette.DETAIL)

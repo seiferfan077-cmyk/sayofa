@@ -225,6 +225,10 @@ class Prefs(context: Context) {
         set(v) = setSecret("gmk", v)
     var openaiKey: String? get() = getSecret("oak"); set(v) = setSecret("oak", v)
     var openrouterKey: String? get() = getSecret("ork"); set(v) = setSecret("ork", v)
+    /** The user's own cloud browser key (Hyperbrowser or Browserbase). Their key, their bill. */
+    var cloudBrowserKey: String? get() = getSecret("cbk"); set(v) = setSecret("cbk", v)
+    /** "hyperbrowser" | "browserbase" */
+    var cloudBrowserProvider: String get() = str("cbp", "hyperbrowser"); set(v) = put("cbp", v)
     var chatGptAccessToken: String? get() = getSecret("cg_at"); set(v) = setSecret("cg_at", v)
     var chatGptRefreshToken: String? get() = getSecret("cg_rt"); set(v) = setSecret("cg_rt", v)
     var sayofaAccessToken: String? get() = getSecret("sd_at"); set(v) = setSecret("sd_at", v)

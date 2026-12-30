@@ -45,6 +45,8 @@ class WebAgentActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var running = false
     private var pageLoading = false
+    /** The browser this task runs on: the phone's WebView, or a real Chromium on a server. */
+    private var session: BrowserSession? = null
 
     private val ink = 0xFF272421.toInt()
     private val muted = 0xFF77716B.toInt()
@@ -174,13 +176,44 @@ class WebAgentActivity : Activity() {
         running = true
         runButton.text = getString(R.string.web_stop)
         logView.text = ""
-        scope.launch { runTask(task, planner) }
+        scope.launch {
+            val s = openSession()
+            if (s == null) {
+                stopEverything(getString(R.string.web_cloud_failed))
+                return@launch
+            }
+            session = s
+            say(getString(if (s.kind == "cloud") R.string.web_on_cloud else R.string.web_on_phone))
+            s.liveViewUrl()?.let { say(getString(R.string.web_live_at, it)) }
+            try {
+                runTask(task, planner)
+            } finally {
+                runCatching { s.close() }
+                session = null
+            }
+        }
     }
 
     private fun stopEverything(reason: String) {
         running = false
         runButton.text = getString(R.string.web_start)
         say(reason)
+    }
+
+    /**
+     * The cloud browser is used when the user put their own key in the settings; otherwise the task runs on the
+     * phone. A cloud session that cannot open says so and falls back, instead of pretending to work.
+     */
+    private suspend fun openSession(): BrowserSession? {
+        val prefs = Prefs(this)
+        val key = prefs.cloudBrowserKey
+        if (!key.isNullOrBlank()) {
+            val provider = CloudBrowserProvider.of(prefs.cloudBrowserProvider)
+            val cloud = CloudBrowserSession(provider, key)
+            if (cloud.connect()) return cloud
+            say(getString(R.string.web_cloud_failed))
+        }
+        return LocalWebSession(webView) { pageLoading = it }
     }
 
     /** A turn-based planner, because a realtime voice session cannot be driven by a command loop. */
@@ -206,15 +239,16 @@ class WebAgentActivity : Activity() {
         try {
             while (running && turn < MAX_TURNS) {
                 turn++
-                awaitPage()
-                val page = snapshot()
-                if (page.elements.isEmpty() && page.text.isBlank() && turn == 1) {
+                val browser = session ?: run { stopEverything(getString(R.string.web_cloud_failed)); return }
+                if (turn == 1) {
                     say(getString(R.string.web_opening))
-                    if (!navigate(firstUrl(task))) {
-                        stopEverything(getString(R.string.web_no_page))
-                        return
-                    }
-                    continue
+                    browser.open(firstUrl(task))
+                }
+                browser.settle()
+                val page = browser.snapshot()
+                if (page.elements.isEmpty() && page.text.isBlank() && page.url.isBlank()) {
+                    stopEverything(getString(R.string.web_no_page))
+                    return
                 }
                 say(getString(R.string.web_reading, page.title.ifEmpty { page.url }))
                 val out = StringBuilder()
@@ -232,13 +266,13 @@ class WebAgentActivity : Activity() {
                     when (step) {
                         is WebStep.Done -> { say(step.message); finished = true }
                         is WebStep.Stop -> { say(getString(R.string.web_stopped_reason, step.reason)); finished = true }
-                        is WebStep.Open -> { note = "open ${step.url}"; navigate(step.url) }
-                        is WebStep.Tap -> { note = "tap #${step.id}"; eval(WebScripts.click(step.id)); awaitPage(400) }
-                        is WebStep.TypeInto -> { note = "type #${step.id}"; eval(WebScripts.type(step.id, step.text)); awaitPage(300) }
-                        is WebStep.ScrollBy -> { note = if (step.dy > 0) "scroll down" else "scroll up"; eval(WebScripts.scroll(step.dy)); awaitPage(300) }
-                        WebStep.Enter -> { note = "enter"; eval(WebScripts.ENTER); awaitPage(500) }
-                        WebStep.Back -> { note = "back"; goBack(); awaitPage(400) }
-                        is WebStep.Wait -> { note = "wait ${step.ms}"; awaitPage(step.ms.toLong()) }
+                        is WebStep.Open -> { note = "open ${step.url}"; browser.open(step.url); browser.settle() }
+                        is WebStep.Tap -> { note = "tap #${step.id}"; browser.click(step.id); browser.settle(3000) }
+                        is WebStep.TypeInto -> { note = "type #${step.id}"; browser.type(step.id, step.text); browser.settle(2000) }
+                        is WebStep.ScrollBy -> { note = if (step.dy > 0) "scroll down" else "scroll up"; browser.scroll(step.dy); browser.settle(2000) }
+                        WebStep.Enter -> { note = "enter"; browser.enter(); browser.settle(4000) }
+                        WebStep.Back -> { note = "back"; browser.back(); browser.settle(3000) }
+                        is WebStep.Wait -> { note = "wait ${step.ms}"; kotlinx.coroutines.delay(step.ms.toLong()) }
                     }
                     if (finished) break
                 }
@@ -273,45 +307,11 @@ class WebAgentActivity : Activity() {
         else "https://duckduckgo.com/?q=" + java.net.URLEncoder.encode(task, "UTF-8")
     }
 
-    private fun navigate(url: String): Boolean {
-        webView.loadUrl(url)
-        pageLoading = true
-        return true
-    }
 
-    private fun goBack() {
-        if (webView.canGoBack()) webView.goBack()
-    }
 
-    private suspend fun eval(script: String) {
-        withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { cont ->
-                runCatching { webView.evaluateJavascript(script) { cont.resume(Unit) } }
-                    .onFailure { cont.resume(Unit) }
-            }
-        }
-    }
 
-    private suspend fun snapshot(): WebPage {
-        val raw = withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { cont ->
-                runCatching { webView.evaluateJavascript(WebScripts.SNAPSHOT) { cont.resume(it) } }
-                    .onFailure { cont.resume(null) }
-            }
-        }
-        return WebPage.fromJson(raw)
-    }
 
     /** Waits for the page to settle, but never forever: a page that never finishes must not freeze the agent. */
-    private suspend fun awaitPage(minMs: Long = 350) {
-        kotlinx.coroutines.delay(minMs)
-        var waited = 0L
-        while (pageLoading && waited < 6000 && running) {
-            kotlinx.coroutines.delay(150)
-            waited += 150
-        }
-        kotlinx.coroutines.delay(150)
-    }
 
     override fun onDestroy() {
         scope.cancel()

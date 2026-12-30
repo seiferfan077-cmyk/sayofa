@@ -551,4 +551,9 @@
     <string name="web_max_turns">Stopped: the step limit for one web task was reached.</string>
     <string name="web_failed">Stopped: %1$s</string>
     <string name="web_stopped_by_user">Stopped by you.</string>
+    <string name="keys_cloud_browser">Cloud browser key (Hyperbrowser / Browserbase)</string>
+    <string name="web_on_phone">Running on your phone\'s browser.</string>
+    <string name="web_on_cloud">Running on a cloud browser with your own key.</string>
+    <string name="web_live_at">Watch it live: %1$s</string>
+    <string name="web_cloud_failed">The cloud browser did not open (key or credit). Running on the phone instead.</string>
 </resources>
