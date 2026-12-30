@@ -58,15 +58,20 @@ object ChatLog {
         synchronized(lock) {
             if (loaded) return
             loaded = true
-            runCatching {
-                val file = File(ctx.applicationContext.filesDir, FILE)
-                if (!file.exists()) return
+            val file = File(ctx.applicationContext.filesDir, FILE)
+            if (!file.exists()) return
+            val parsed = runCatching {
                 val array = JSONArray(file.readText())
-                for (i in 0 until array.length()) {
-                    val entry = ChatEntry.fromJson(array.getJSONObject(i))
-                    entries += entry
-                    if (entry.id >= seq) seq = entry.id + 1
-                }
+                (0 until array.length()).map { ChatEntry.fromJson(array.getJSONObject(it)) }
+            }.getOrNull()
+            if (parsed == null) {
+                // A file that cannot be read is kept beside the store, never retried on every start.
+                runCatching { file.renameTo(File(file.parentFile, file.name + ".corrupt")) }
+                return
+            }
+            for (entry in parsed) {
+                entries += entry
+                if (entry.id >= seq) seq = entry.id + 1
             }
         }
     }

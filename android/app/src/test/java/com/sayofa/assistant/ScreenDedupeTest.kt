@@ -41,4 +41,27 @@ class ScreenDedupeTest {
     @Test fun anEmptyTreeStaysEmpty() {
         assertTrue(UiTreePrioritizer.dedupe(emptyList<Item>(), ::key).isEmpty())
     }
+
+    private data class Boxed(val label: String, val box: IntArray)
+
+    @Test fun aTargetOutsideTheScreenIsNotOffered() {
+        val items = listOf(
+            Boxed("visible", intArrayOf(10, 10, 110, 60)),
+            Boxed("off right", intArrayOf(2000, 10, 2100, 60)),
+            Boxed("above", intArrayOf(10, -300, 110, -200)),
+        )
+        val kept = UiTreePrioritizer.onScreen(items, 1080, 2400) { it.box }
+        assertEquals(1, kept.size)
+        assertEquals("visible", kept[0].label)
+    }
+
+    @Test fun anEmptyBoxStaysBecauseItCarriesWords() {
+        val items = listOf(Boxed("a label with no box", intArrayOf(0, 0, 0, 0)))
+        assertEquals(1, UiTreePrioritizer.onScreen(items, 1080, 2400) { it.box }.size)
+    }
+
+    @Test fun anUnknownScreenSizeFiltersNothing() {
+        val items = listOf(Boxed("x", intArrayOf(2000, 10, 2100, 60)))
+        assertEquals(1, UiTreePrioritizer.onScreen(items, 0, 0) { it.box }.size)
+    }
 }

@@ -53,12 +53,17 @@ object ThinkStore {
         synchronized(lock) {
             if (loaded) return
             loaded = true
-            runCatching {
-                val file = File(ctx.applicationContext.filesDir, FILE)
-                if (!file.exists()) return
+            val file = File(ctx.applicationContext.filesDir, FILE)
+            if (!file.exists()) return
+            val parsed = runCatching {
                 val array = JSONArray(file.readText())
-                for (i in 0 until array.length()) traces += ThinkTrace.fromJson(array.getJSONObject(i))
+                (0 until array.length()).map { ThinkTrace.fromJson(array.getJSONObject(it)) }
+            }.getOrNull()
+            if (parsed == null) {
+                runCatching { file.renameTo(File(file.parentFile, file.name + ".corrupt")) }
+                return
             }
+            traces += parsed
         }
     }
 

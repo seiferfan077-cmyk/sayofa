@@ -41,4 +41,20 @@ class MemoryCommandTest {
         assertTrue(tap!!.mutating)
         assertEquals("tap", tap.verb)
     }
+
+    @Test fun anUnquotedArabicFactStillParses() {
+        // The model often writes Arabic without quotes; the whole line is the fact.
+        val cmd = Grammar.parse("remember بيحب القهوة السادة")
+        assertNotNull(cmd)
+        assertEquals("remember", cmd!!.verb)
+        assertEquals("بيحب القهوة السادة", cmd.text)
+    }
+
+    @Test fun anUnquotedPlanAndWhyStillParse() {
+        val plan = Grammar.parse("plan افتح يوتيوب واكتب الاسم")
+        assertEquals("plan", plan!!.verb)
+        assertEquals("افتح يوتيوب واكتب الاسم", plan.text)
+        val why = Grammar.parse("why الزرار ده بيفتح الشات")
+        assertEquals("why", why!!.verb)
+    }
 }

@@ -309,11 +309,16 @@ class Screen(private val svc: AgentService) {
         val candidate = Observation(
             pkg = pkg,
             app = appLabel(pkg),
-            elements = UiTreePrioritizer.dedupe(out) { e ->
+            elements = UiTreePrioritizer.onScreen(
+                UiTreePrioritizer.dedupe(out) { e ->
                 // Same target described twice: same role, same words, same box. The model would see two
                 // numbers for one button and could tap the wrong twin.
-                e.role + "|" + e.label + "|" + e.value + "|" + e.bounds
-            },
+                    e.role + "|" + e.label + "|" + e.value + "|" + e.bounds
+                },
+                screen.width(),
+                screen.height(),
+                boxOf = { intArrayOf(it.bounds.left, it.bounds.top, it.bounds.right, it.bounds.bottom) },
+            ),
             width = w,
             height = h,
             keyboard = keyboard,
@@ -557,6 +562,19 @@ object UiTreePrioritizer {
             .take(budget)
             .mapTo(HashSet()) { it.index }
         return items.withIndex().filter { it.index in keep }.map { it.value }
+    }
+
+    /**
+     * Drops a target whose centre is outside the screen: a tap there lands somewhere else, so offering it
+     * only invites a wrong step. Elements with an empty box stay, because they still carry the screen's words.
+     */
+    fun <T> onScreen(items: List<T>, width: Int, height: Int, boxOf: (T) -> IntArray): List<T> {
+        if (width <= 0 || height <= 0) return items
+        return items.filter { item ->
+            val b = boxOf(item)
+            val empty = b[2] <= b[0] || b[3] <= b[1]
+            empty || (((b[0] + b[2]) / 2) in 0..width && ((b[1] + b[3]) / 2) in 0..height)
+        }
     }
 
     /** Keeps the first of any exact repeats, in order, so element numbers never point at the same target twice. */

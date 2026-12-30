@@ -74,7 +74,8 @@ class Prefs(context: Context) {
         }
         return when {
             info?.defaultEffort != null && info.defaultEffort in allowed -> info.defaultEffort
-            else -> allowed.first()
+            // A model that reports no effort levels at all must not crash the screen that asks.
+            else -> allowed.firstOrNull() ?: "none"
         }
     }
     var chatGptModelsCache: String get() = str("chatgpt_models_cache", ""); set(v) = put("chatgpt_models_cache", v)

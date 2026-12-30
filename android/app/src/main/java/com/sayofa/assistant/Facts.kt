@@ -36,16 +36,22 @@ object Facts {
         synchronized(lock) {
             if (loaded) return
             loaded = true
-            runCatching {
-                val file = File(ctx.applicationContext.filesDir, FILE)
-                if (!file.exists()) return
+            val file = File(ctx.applicationContext.filesDir, FILE)
+            if (!file.exists()) return
+            val parsed = runCatching {
                 val array = JSONArray(file.readText())
-                for (i in 0 until array.length()) {
+                (0 until array.length()).mapNotNull { i ->
                     val o = array.getJSONObject(i)
                     val text = o.optString("t").trim()
-                    if (text.isNotEmpty()) items += Fact(text, o.optLong("at"), o.optString("s", Fact.SOURCE_USER))
+                    if (text.isEmpty()) null else Fact(text, o.optLong("at"), o.optString("s", Fact.SOURCE_USER))
                 }
+            }.getOrNull()
+            if (parsed == null) {
+                // Kept aside instead of read again on every start: one bad file must not cost the memory forever.
+                runCatching { file.renameTo(File(file.parentFile, file.name + ".corrupt")) }
+                return
             }
+            items += parsed
         }
     }
 
