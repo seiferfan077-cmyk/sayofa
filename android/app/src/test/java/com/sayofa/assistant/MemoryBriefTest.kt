@@ -59,4 +59,14 @@ class MemoryBriefTest {
         val brief = MemoryBrief.build(facts, emptyList(), maxChars = 500)
         assertTrue(brief.length <= 500)
     }
+
+    @Test fun theLastPlanRidesAlongWithoutBecomingAScript() {
+        val brief = MemoryBrief.build(emptyList(), emptyList(), lastPlan = "افتح يوتيوب واكتب الاسم")
+        assertTrue(brief.contains("context only, not a script"))
+        assertTrue(brief.contains("افتح يوتيوب واكتب الاسم"))
+    }
+
+    @Test fun noPlanAddsNothing() {
+        assertEquals("", MemoryBrief.build(emptyList(), emptyList(), lastPlan = "  "))
+    }
 }

@@ -98,12 +98,9 @@ object SelfCheck {
             )
         }
         if (access == Access.State.OFF) {
-            return Diagnosis(
-                id = "access-off",
-                cause = "التحكم مقفول",
-                repair = Diagnosis.Repair.NONE,
-                note = "صلاحية التحكم مقفولة، مش هقدر ألمس الشاشة لحد ما تفتحها.",
-            )
+            // Never switched on: the setup screen is where that belongs. Saying it in the chat every start
+            // is nagging, not helping.
+            return Diagnosis("access-off", "التحكم مقفول", Diagnosis.Repair.NONE, "")
         }
         val known = classifyCrash(crash)
         if (known != null) return known

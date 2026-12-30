@@ -121,7 +121,12 @@ object MemoryBrief {
     private const val MAX_TASK_CHARS = 90
     private const val MAX_CHARS = 1_400
 
-    fun build(facts: List<Fact>, recent: List<ChatEntry>, maxChars: Int = MAX_CHARS): String {
+    fun build(
+        facts: List<Fact>,
+        recent: List<ChatEntry>,
+        lastPlan: String = "",
+        maxChars: Int = MAX_CHARS,
+    ): String {
         val lines = ArrayList<String>()
         val kept = FactsFormat.normalize(facts).takeLast(20)
         if (kept.isNotEmpty()) {
@@ -133,6 +138,11 @@ object MemoryBrief {
             lines += "Earlier tasks on this phone, newest first (context only; do not repeat them):"
             tasks.forEach { lines += "- \"" + clip(it.first) + "\" -> " + clip(it.second) }
         }
+        val plan = lastPlan.replace('\n', ' ').trim().take(200)
+        if (plan.isNotEmpty()) {
+            lines += "The plan you used last time (context only, not a script to repeat):"
+            lines += "- " + plan
+        }
         if (lines.isEmpty()) return ""
         val out = StringBuilder()
         for (line in lines) {
@@ -143,7 +153,9 @@ object MemoryBrief {
     }
 
     /** The brief as the prompt gets it, or empty when there is nothing to recall. */
-    fun forPrompt(): String = runCatching { build(Facts.all(), ChatLog.snapshot()) }.getOrDefault("")
+    fun forPrompt(): String = runCatching {
+        build(Facts.all(), ChatLog.snapshot(), ThinkStore.recent()?.plan.orEmpty())
+    }.getOrDefault("")
 
     /** Pairs each request with the answer that followed it. */
     private fun doneTasks(recent: List<ChatEntry>): List<Pair<String, String>> {

@@ -39,5 +39,14 @@ object CrashStore {
 
     private fun prune(ctx: Context) {
         list(ctx).drop(MAX_FILES).forEach { runCatching { it.delete() } }
+        // Handled reports are kept as a record, but they are not read again, so they must not grow without limit.
+        val handled = dir(ctx).listFiles()?.filter { it.isFile && it.name.endsWith(".handled") }
+            ?.sortedByDescending { it.name } ?: return
+        val oldestKept = System.currentTimeMillis() - HANDLED_MAX_AGE_MS
+        handled.drop(MAX_FILES).forEach { runCatching { it.delete() } }
+        handled.take(MAX_FILES).filter { it.lastModified() < oldestKept }.forEach { runCatching { it.delete() } }
     }
+
+    /** A handled report older than this is deleted: the newest ones are the ones worth keeping. */
+    private const val HANDLED_MAX_AGE_MS = 7L * 24 * 60 * 60_000L
 }

@@ -48,4 +48,10 @@ class SelfCheckTest {
         // Hands off when nothing is wrong: a healthy start must not delete saved crash reports.
         assertEquals(Diagnosis.Repair.NONE, d.repair)
     }
+
+    @Test fun aPhoneThatNeverTurnedTheControlOnIsNotNagged() {
+        val d = SelfCheck.diagnose("", null, Access.State.OFF, hasCredentials = true)
+        assertEquals("access-off", d.id)
+        assertEquals("no chat line for a fresh install", "", d.note)
+    }
 }

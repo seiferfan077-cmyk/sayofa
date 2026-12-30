@@ -9,6 +9,7 @@ import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -78,6 +79,8 @@ class RichReplyView(context: Context, private val dark: Boolean = false) : Linea
 
     private fun text(value: CharSequence, sizeSp: Float, color: Int) = TextView(context).apply {
         text = value
+        // The reply's own direction, so an answer that mixes Arabic and app names keeps its punctuation right.
+        textDirection = if (Words.hasArabic(value.toString())) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
         textSize = sizeSp
         setTextColor(color)
         setTextIsSelectable(true)
@@ -87,6 +90,7 @@ class RichReplyView(context: Context, private val dark: Boolean = false) : Linea
     private fun card(body: String, sizeSp: Float, color: Int, fill: Int, line: Int, face: Typeface) =
         TextView(context).apply {
             text = body
+            textDirection = if (Words.hasArabic(body)) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
             textSize = sizeSp
             setTextColor(color)
             typeface = face
@@ -107,6 +111,8 @@ class RichReplyView(context: Context, private val dark: Boolean = false) : Linea
         }
         textSize = 13.5f
         setTextColor(codeInk)
+        // Code is always left-to-right, whatever the reply language.
+        textDirection = View.TEXT_DIRECTION_LTR
         typeface = Typeface.MONOSPACE
         setTextIsSelectable(true)
         setLineSpacing(dp(5f).toFloat(), 1f)

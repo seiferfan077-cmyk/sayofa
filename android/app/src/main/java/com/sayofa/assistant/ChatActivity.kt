@@ -167,6 +167,8 @@ class ChatActivity : Activity() {
         if (pendingView != null) return
         val view = TextView(this).apply {
             text = getString(R.string.chat_working)
+            textDirection = if (Words.hasArabic(getString(R.string.chat_working))) View.TEXT_DIRECTION_RTL
+            else View.TEXT_DIRECTION_LTR
             setTextColor(muted)
             textSize = 13f
             setPadding(dp(2f), dp(4f), dp(2f), dp(4f))
@@ -198,6 +200,9 @@ class ChatActivity : Activity() {
         val widest = (resources.displayMetrics.widthPixels * 0.86f).toInt()
         val view = TextView(this).apply {
             this.text = text
+            // Base direction from the message itself: an English line inside an Arabic app would otherwise
+            // lay out right-to-left and put its punctuation on the wrong side.
+            textDirection = if (Words.hasArabic(text)) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
             setTextColor(ink)
             textSize = 15.5f
             setLineSpacing(dp(6f).toFloat(), 1f)
@@ -215,6 +220,7 @@ class ChatActivity : Activity() {
 
     private fun note(text: String): View = TextView(this).apply {
         this.text = text
+        textDirection = if (Words.hasArabic(text)) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
         setTextColor(muted)
         textSize = 13f
         setLineSpacing(dp(5f).toFloat(), 1f)

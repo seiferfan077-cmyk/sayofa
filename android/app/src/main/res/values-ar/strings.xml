@@ -437,4 +437,19 @@
     <string name="toast_openai_key_saved">مفتاح OpenAI اتحفظ</string>
     <string name="toast_openrouter_key_saved">مفتاح OpenRouter اتحفظ</string>
     <string name="chat_working">شغال على طلبك…</string>
+    <string name="allow_screens_hint">لما تبدأ من اختصار من غير مشاركة الشاشة، سيوفة يقدر يبعت سكرين شوت لنفسه عن طريق صلاحية التحكم. تسمح بكده لجلسات الاختصارات؟</string>
+    <string name="busy_queue_hint">الطلبات الجديدة بتستنى لحد ما المهمة الحالية تخلص. قول «لأ، …» عشان تغيّر المهمة الشغالة. موديلات الصوت المباشر بتقرر بنفسها.</string>
+    <string name="busy_steer_hint">الكلام الجديد بيغيّر المهمة الشغالة. قول «وبعدين، …» عشان تعمل حاجة بعدها. موديلات الصوت المباشر بتقرر بنفسها.</string>
+    <string name="hint_fast_capture">مشاركة شاشة اختيارية بسرعة المعالج لـ Gemini Live وRealtime وChatGPT. بتشيل تصوير الشاشة اللي بيقفل الصفحات المحمية، وبتزود استهلاك البطارية.</string>
+    <string name="mic_hint_wake">كلمة السر على الموبايل «يا سيوفة» · مفيش صوت بيسيب الموبايل لحد ما يسمعك</string>
+    <string name="mic_wake_about">قول «يا سيوفة» عشان يبدأ.</string>
+    <string name="notif_state_wake">مستني «يا سيوفة»</string>
+    <string name="overlay_mode_wake">المود: يا سيوفة</string>
+    <string name="sayofa_note">بيتوصل بـ OpenAI مباشرة عن طريق WebRTC. محتاج حساب ChatGPT بيدعم وضع الوكيل (Pro أو Business Premium أو Plus تجريبي).</string>
+    <string name="setup_access_dropped_desc">كان شغال، والموبايل قفله لوحده. موبايلات شاومي بتعمل كده مع موفّر البطارية القصوى، وبعدها لازم تشغّله تاني.</string>
+    <string name="setup_help_body">• الحساب مرفوض أو خلص حدّه؟ غيّر المساعد من الإعدادات.
+• مشاركة الشاشة وقفت؟ اقفل أي مشاركة تانية وافتح قفل الموبايل وجرّب تاني.
+• التحكم مش شغال؟ شغّل تحكم سيوفة من إعدادات إمكانية الوصول.</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="setup_block_steps">١. دوس «تحكم سيوفة».\n٢. اقفل الرسالة وارجع هنا.\n٣. سيوفة هيفتح معلومات التطبيق. دوس القايمة ⋮ فوق.\n٤. دوس «%1$s». الموبايل ممكن يطلب بصمة أو رقم سري.</string>
 </resources>
