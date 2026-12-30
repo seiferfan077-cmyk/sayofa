@@ -108,6 +108,18 @@ class ChatGptPlanner(
                         val delta = ev.optStringOrNull("delta")
                         if (!delta.isNullOrEmpty()) onText(delta)
                     }
+                    // The completed turn carries the tokens the account was charged for.
+                    "response.completed", "response.incomplete" -> {
+                        val u = ev.optJSONObject("response")?.optJSONObject("usage") ?: ev.optJSONObject("usage")
+                        if (u != null) {
+                            Usage.record(
+                                "chatgpt",
+                                u.optInt("input_tokens", 0),
+                                u.optInt("output_tokens", 0),
+                                null,
+                            )
+                        }
+                    }
                     "error", "response.failed" -> {
                         val msg = ev.optJSONObject("error")?.optStringOrNull("message")
                             ?: ev.optStringOrNull("message")
@@ -165,6 +177,8 @@ class DeepSeekPlanner(private val key: String, private val model: String) : Plan
         val body = JSONObject()
             .put("model", model)
             .put("stream", true)
+            // Ask for the final usage chunk: it is the only honest token count the API gives.
+            .put("stream_options", JSONObject().put("include_usage", true))
             .put("max_tokens", if (enableThinking) 3072 else 700)
             .put("thinking", JSONObject().put("type", if (enableThinking) "enabled" else "disabled"))
             .apply { if (!enableThinking) put("temperature", 0.15) }
@@ -192,7 +206,12 @@ class DeepSeekPlanner(private val key: String, private val model: String) : Plan
                 if (!line.startsWith("data:")) continue
                 val data = line.substring(5).trim()
                 if (data == "[DONE]") break
-                val delta = extractChatDeltaContent(data)
+                val obj = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                obj.optJSONObject("usage")?.let { u ->
+                    Usage.record("deepseek", u.optInt("prompt_tokens", 0), u.optInt("completion_tokens", 0), null)
+                }
+                val delta = obj.optJSONArray("choices")?.optJSONObject(0)
+                    ?.optJSONObject("delta")?.optStringOrNull("content")
                 if (!delta.isNullOrEmpty()) onText(delta)
             }
         }
@@ -238,14 +257,29 @@ class GeminiFlashPlanner(private val key: String, private val model: String) : P
                 throw PlannerError("Gemini HTTP ${res.code} $err".trim())
             }
             val reader = res.body?.charStream()?.buffered() ?: return@executeCancellable
+            // Gemini reports running totals per chunk, so only the growth is a new charge.
+            var seenPrompt = 0
+            var seenCompletion = 0
             while (true) {
                 coroutineContext.ensureActive()
                 val line = reader.readLine() ?: break
                 if (!line.startsWith("data:")) continue
                 val data = line.substring(5).trim()
                 if (data.isEmpty()) continue
+                val obj = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                obj.optJSONObject("usageMetadata")?.let { um ->
+                    val p = um.optInt("promptTokenCount", 0)
+                    val c = um.optInt("candidatesTokenCount", 0)
+                    val dp = (p - seenPrompt).coerceAtLeast(0)
+                    val dc = (c - seenCompletion).coerceAtLeast(0)
+                    if (dp > 0 || dc > 0) {
+                        seenPrompt = maxOf(seenPrompt, p)
+                        seenCompletion = maxOf(seenCompletion, c)
+                        Usage.record("gemini", dp, dc, null)
+                    }
+                }
                 val text = runCatching {
-                    val partsArr = JSONObject(data).getJSONArray("candidates").getJSONObject(0)
+                    val partsArr = obj.getJSONArray("candidates").getJSONObject(0)
                         .getJSONObject("content").getJSONArray("parts")
                     buildString {
                         for (i in 0 until partsArr.length()) {

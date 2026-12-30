@@ -436,6 +436,8 @@ class AgentService : AccessibilityService(), Voice.Listener {
 
     /** Call after the provider, the Live model, or the microphone mode changes. It restarts the listening setup. */
     fun applySettings() {
+        // A changed key means a new account: the usage counters belong to the old one.
+        Usage.syncKeys(prefs)
         if (!sessionOn) return
         if (prefs.provider == "sayofa" && projectionStream.isActive) {
             projectionStream.stop()

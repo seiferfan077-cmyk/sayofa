@@ -1707,6 +1707,7 @@ class MainActivity : Activity() {
 
     private fun renderProviders() {
         providerChips.removeAllViews()
+        Usage.syncKeys(prefs)
         val items = listOf(
             Triple("sayofa", "Sayofa", getString(if (prefs.sayofaSignedIn) R.string.provider_tag_connected else R.string.provider_tag_sayofa_webrtc)),
             Triple("gemini_live", "Gemini Live", getString(R.string.provider_tag_free_voice_vision)),
@@ -1950,6 +1951,85 @@ class MainActivity : Activity() {
         if (prefs.provider != "sayofa" && prefs.provider != "gemini_live" && prefs.provider != "openai_realtime") {
             addBackupProviderPicker()
         }
+        addUsageRows()
+    }
+
+    private fun providerDisplayName(id: String) = when (id) {
+        "sayofa" -> "Sayofa"
+        "gemini_live" -> "Gemini Live"
+        "openai_realtime" -> "OpenAI Realtime"
+        "openrouter" -> "OpenRouter"
+        "chatgpt" -> "ChatGPT"
+        "deepseek" -> "DeepSeek"
+        "gemini_flash" -> "Gemini Flash"
+        "claude" -> "Claude"
+        else -> id
+    }
+
+    private fun num(v: Int) = String.format(Locale.US, "%,d", v)
+
+    /**
+     * What the phone has used: the provider's own token counts, plus the real charge where the
+     * provider reports one (OpenRouter). A provider that reports no spend says so instead of
+     * showing a guessed price.
+     */
+    private fun addUsageRows() {
+        val providerId = prefs.provider
+        val mine = Usage.summary(Usage.keyFor(providerId))
+        val all = Usage.totals()
+        providerConfig.addView(divider(), lp(top = 10, bottom = 8))
+        providerConfig.addView(rowLabel(getString(R.string.usage_title)), lp(bottom = 4))
+        if (all.calls == 0) {
+            providerConfig.addView(mutedText(getString(R.string.usage_empty)), lp(bottom = 2))
+        } else {
+            val name = providerDisplayName(providerId)
+            if (mine == null) {
+                providerConfig.addView(mutedText(getString(R.string.usage_none_for_provider, name)), lp(bottom = 2))
+            } else {
+                providerConfig.addView(
+                    mutedText(getString(R.string.usage_today_fmt, name, num(mine.dayPrompt), num(mine.dayCompletion))),
+                    lp(bottom = 2)
+                )
+                providerConfig.addView(
+                    mutedText(getString(R.string.usage_month_fmt, num(mine.monthPrompt), num(mine.monthCompletion))),
+                    lp(bottom = 2)
+                )
+                providerConfig.addView(
+                    mutedText(getString(R.string.usage_total_fmt, num(mine.totalPrompt), num(mine.totalCompletion), mine.calls)),
+                    lp(bottom = 2)
+                )
+                providerConfig.addView(
+                    TextView(this).apply {
+                        text = if (Usage.reportsCost(providerId)) {
+                            getString(R.string.usage_cost_fmt, String.format(Locale.US, "%.4f", mine.totalCost))
+                        } else {
+                            getString(R.string.usage_cost_unknown)
+                        }
+                        textSize = 11.5f
+                        setTextColor(if (Usage.reportsCost(providerId)) accentGreen else textMuted)
+                    },
+                    lp(bottom = 2)
+                )
+                providerConfig.addView(
+                    mutedText(
+                        if (Usage.reportsCost(providerId)) {
+                            OpenRouterStats.remainingCreditUsd?.let { getString(R.string.usage_balance_fmt, String.format(Locale.US, "%.2f", it)) }
+                                ?: getString(R.string.usage_balance_unknown)
+                        } else {
+                            getString(R.string.usage_balance_unavailable)
+                        }
+                    ),
+                    lp(bottom = 2)
+                )
+                if (all.calls > mine.calls) {
+                    providerConfig.addView(
+                        mutedText(getString(R.string.usage_all_fmt, num(all.totalPrompt), num(all.totalCompletion))),
+                        lp(bottom = 2)
+                    )
+                }
+            }
+        }
+        providerConfig.addView(mutedText(getString(R.string.usage_note)))
     }
 
     // ---- Segmented Voice & TTS Controls ----

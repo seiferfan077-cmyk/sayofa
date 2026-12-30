@@ -15,10 +15,13 @@ class SayofaApp : Application() {
         Facts.load(this)
         ChatLog.load(this)
         ThinkStore.load(this)
+        Usage.load(this)
         // Find what broke by itself, repair what is safe to repair, and say so in the chat.
         Thread {
             runCatching {
                 val prefs = Prefs(this)
+                // A new key is a new account's quota: the token counters start over with it.
+                Usage.syncKeys(prefs)
                 val note = SelfCheck.run(this, prefs, prefs.hasActiveCredentials)
                 if (!note.isNullOrBlank()) {
                     ChatLog.append(this, user = false, text = note, kind = ChatEntry.KIND_NOTE)

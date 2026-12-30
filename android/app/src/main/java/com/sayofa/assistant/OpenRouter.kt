@@ -307,8 +307,16 @@ class OpenRouterPlanner(private val key: String, private val model: String) : Pl
                             val data = line.substring(5).trim()
                             if (data == "[DONE]") break
                             val obj = runCatching { JSONObject(data) }.getOrNull() ?: continue
-                            val cost = obj.optJSONObject("usage")?.optDouble("cost", Double.NaN)
-                            if (cost != null && cost.isFinite() && cost > 0.0) OpenRouterStats.addCost(cost)
+                            obj.optJSONObject("usage")?.let { u ->
+                                val cost = u.optDouble("cost", Double.NaN)
+                                if (cost.isFinite() && cost > 0.0) OpenRouterStats.addCost(cost)
+                                Usage.record(
+                                    "openrouter",
+                                    u.optInt("prompt_tokens", 0),
+                                    u.optInt("completion_tokens", 0),
+                                    cost.takeIf { it.isFinite() && it > 0.0 },
+                                )
+                            }
                             val errObj = obj.optJSONObject("error")
                             if (errObj != null) {
                                 throw PlannerError("OpenRouter ${errObj.optStringOrNull("message") ?: "error"}")

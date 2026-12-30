@@ -511,4 +511,17 @@
     <string name="btn_keep_alive">Stop the phone from closing Sayofa</string>
     <string name="btn_autostart">Allow autostart</string>
     <string name="video_quiet_note">A video is playing, so I\'m quiet until it ends.</string>
+    <string name="usage_title">Usage</string>
+    <string name="usage_empty">No model calls counted yet.</string>
+    <string name="usage_none_for_provider">No calls counted for %1$s yet.</string>
+    <string name="usage_today_fmt">%1$s today: %2$s in / %3$s out</string>
+    <string name="usage_month_fmt">This month: %1$s in / %2$s out</string>
+    <string name="usage_total_fmt">Total: %1$s in / %2$s out \u00b7 %3$d calls</string>
+    <string name="usage_cost_fmt">Charged: $%1$s</string>
+    <string name="usage_cost_unknown">Charged: not reported by the provider</string>
+    <string name="usage_balance_fmt">Credit left: $%1$s</string>
+    <string name="usage_balance_unknown">Credit left: could not read it from OpenRouter now</string>
+    <string name="usage_balance_unavailable">Credit left: not available from the provider</string>
+    <string name="usage_all_fmt">All providers: %1$s in / %2$s out</string>
+    <string name="usage_note">Counted from the provider\'s own usage numbers. Clears when the key changes.</string>
 </resources>

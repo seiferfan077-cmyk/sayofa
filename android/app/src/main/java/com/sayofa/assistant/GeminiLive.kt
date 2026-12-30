@@ -81,6 +81,9 @@ class GeminiLiveClient(
     private var resumptionHandle: String? = null
     private var handleAt = 0L
     private var lastPromptTokens = 0
+    // The live session reports running token totals, so only the growth is a new charge.
+    private var seenPromptTokens = 0
+    private var seenCandidateTokens = 0
 
     private var recorderJob: Job? = null
     private var watchdogJob: Job? = null
@@ -420,6 +423,8 @@ class GeminiLiveClient(
             if (msg.has("setupComplete")) {
                 failures = 0
                 lastKeepAliveAt = now
+                seenPromptTokens = 0
+                seenCandidateTokens = 0
                 L.i(TAG, "live: connected in ${now - connectStartedAt} ms ($model)")
                 initAudioOut()
                 synchronized(pending) {
@@ -430,7 +435,18 @@ class GeminiLiveClient(
                 pushScreenIfChanged(force = true)
                 return
             }
-            msg.optJSONObject("usageMetadata")?.optInt("promptTokenCount")?.takeIf { it > 0 }?.let { lastPromptTokens = it }
+            msg.optJSONObject("usageMetadata")?.let { um ->
+                val p = um.optInt("promptTokenCount", 0)
+                val c = um.optInt("candidatesTokenCount", 0)
+                if (p > 0) lastPromptTokens = p
+                val dp = (p - seenPromptTokens).coerceAtLeast(0)
+                val dc = (c - seenCandidateTokens).coerceAtLeast(0)
+                if (dp > 0 || dc > 0) {
+                    seenPromptTokens = maxOf(seenPromptTokens, p)
+                    seenCandidateTokens = maxOf(seenCandidateTokens, c)
+                    Usage.record("gemini", dp, dc, null)
+                }
+            }
             msg.optJSONObject("sessionResumptionUpdate")?.let { upd ->
                 val h = upd.optString("newHandle")
                 if (h.isNotBlank() && upd.optBoolean("resumable", true)) { resumptionHandle = h; handleAt = now }

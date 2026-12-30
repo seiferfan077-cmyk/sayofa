@@ -469,4 +469,17 @@
     <string name="btn_keep_alive">امنع الموبايل يقفل سيوفة</string>
     <string name="btn_autostart">اسمح بالتشغيل التلقائي</string>
     <string name="video_quiet_note">في فيديو شغال، هسكت لحد ما يخلص.</string>
+    <string name="usage_title">الاستخدام</string>
+    <string name="usage_empty">لسه مفيش استخدام متسجل.</string>
+    <string name="usage_none_for_provider">لسه مفيش استخدام متسجل على %1$s.</string>
+    <string name="usage_today_fmt">%1$s النهارده: %2$s داخل / %3$s خارج</string>
+    <string name="usage_month_fmt">الشهر ده: %1$s داخل / %2$s خارج</string>
+    <string name="usage_total_fmt">الإجمالي: %1$s داخل / %2$s خارج \u00b7 %3$d طلب</string>
+    <string name="usage_cost_fmt">التكلفة: $%1$s</string>
+    <string name="usage_cost_unknown">التكلفة: المزوّد مش بيبلّغ بيها</string>
+    <string name="usage_balance_fmt">الرصيد الفاضل: $%1$s</string>
+    <string name="usage_balance_unknown">الرصيد الفاضل: مقدرتش أقراه من OpenRouter دلوقتي</string>
+    <string name="usage_balance_unavailable">الرصيد الفاضل: مش متاح من المزوّد</string>
+    <string name="usage_all_fmt">كل المزوّدين: %1$s داخل / %2$s خارج</string>
+    <string name="usage_note">محسوب من أرقام الاستخدام اللي المزوّد بيرجّعها. بيتصفّر لما المفتاح يتغير.</string>
 </resources>
