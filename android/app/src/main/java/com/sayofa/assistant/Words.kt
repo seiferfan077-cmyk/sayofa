@@ -4,6 +4,8 @@ package com.sayofa.assistant
 object Words {
     private val tashkeel = Regex("[\\u064B-\\u065F\\u0670\\u0640]")
     private val punctuation = Regex("[\\p{Punct}،؟؛«»“”…]")
+    // norm() runs on every element of every screen read, so the splitter is compiled once.
+    private val whitespace = Regex("\\s+")
 
     /** Lowercase, no punctuation, one space, and one spelling for each Arabic letter form. */
     fun norm(text: String): String = text.lowercase()
@@ -11,7 +13,7 @@ object Words {
         .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ٱ', 'ا')
         .replace('ى', 'ي').replace('ة', 'ه').replace('ؤ', 'و').replace('ئ', 'ي')
         .replace(punctuation, " ")
-        .split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+        .split(whitespace).filter { it.isNotEmpty() }.joinToString(" ")
 
     fun hasArabic(text: String) = text.any { it in '\u0600'..'\u06FF' }
 

@@ -124,8 +124,10 @@ data class BusyRequest(val queue: Boolean, val text: String) {
         private val queueEnds = listOf("after you finish", "when you finish", "once you finish", "when you are done", "when you're done", "once you're done", "once you are done", "after that", "بعد ما تخلص", "لما تخلص", "بس تخلص").map(::phrase)
         private val steerStarts = listOf("no", "actually", "wait", "sorry", "i mean", "i meant", "not that", "instead", "لا", "قصدي", "اقصد", "بدل", "مش").map(Words::norm)
 
+        private val whitespace = Regex("\\s+")
+
         fun route(raw: String, queueByDefault: Boolean): BusyRequest {
-            val words = raw.trim().split(Regex("\\s+"))
+            val words = raw.trim().split(whitespace)
             for ((n, phrase) in queueStarts) {
                 if (words.size > n && Words.norm(words.take(n).joinToString(" ")) == phrase) {
                     return BusyRequest(true, words.drop(n).joinToString(" "))

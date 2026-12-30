@@ -503,13 +503,16 @@ class Screen(private val svc: AgentService) {
         }
     }
 
-    private fun appLabel(pkg: String): String = runCatching {
-        val pm = svc.packageManager
-        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-    }.getOrDefault(pkg)
+    // A package label costs a PackageManager round trip, and the same few packages repeat on every
+    // screen read. Asking once per package keeps the read fast.
+    private fun appLabel(pkg: String): String = AppLabelCache.get(pkg) { p ->
+        runCatching {
+            val pm = svc.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString()
+        }.getOrDefault(p)
+    }
 
-    private fun clean(text: CharSequence?): String =
-        (text?.toString() ?: "").replace(Regex("\\s+"), " ").trim().take(80)
+    private fun clean(text: CharSequence?): String = cleanLabel(text)
 
     fun stillMatches(element: Element): Boolean {
         val node = element.node
@@ -747,4 +750,34 @@ object ExecutionHealthGate {
         voiceRequired && !micHealthy -> ExecutionHealthVerdict.Paused("microphone interrupted")
         else -> ExecutionHealthVerdict.Ready
     }
+}
+
+/** Whitespace collapse for the words a screen reader or the model sees. Compiled once, not per node. */
+private val WS_SPACES = Regex("\\s+")
+
+/** One clean line of on-screen words: no runs of spaces, no stray ends, capped so a prompt stays readable. */
+internal fun cleanLabel(text: CharSequence?): String =
+    WS_SPACES.replace(text?.toString() ?: "", " ").trim().take(80)
+
+/**
+ * Package labels are the same few packages on every screen read, and each lookup is a binder call.
+ * Keep the last few so a read does not pay for them again. A package that cannot be resolved falls
+ * back to its own name, never to an exception.
+ */
+internal object AppLabelCache {
+    private const val MAX = 64
+    private val cache = LinkedHashMap<String, String>()
+
+    fun get(pkg: String, load: (String) -> String): String {
+        if (pkg.isEmpty()) return ""
+        synchronized(cache) { cache[pkg]?.let { return it } }
+        val value = runCatching { load(pkg) }.getOrDefault(pkg)
+        synchronized(cache) {
+            if (cache.size >= MAX) cache.clear()
+            cache[pkg] = value
+        }
+        return value
+    }
+
+    fun clear() = synchronized(cache) { cache.clear() }
 }

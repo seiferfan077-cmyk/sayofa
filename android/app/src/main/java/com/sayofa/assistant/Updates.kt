@@ -18,6 +18,9 @@ object Updates {
     /** The checksum published beside the APK. Every release carries it, and the app refuses an APK that does not match. */
     const val SHA_URL = "$APK_URL.sha256"
 
+    /** The checksum file is read on every update check, so the splitter is compiled once. */
+    private val WHITESPACE = Regex("\\s+")
+
     const val CHECK_EVERY_MS = 12 * 60 * 60_000L
     private const val LATEST_URL = "https://github.com/$REPO/releases/latest"
 
@@ -46,7 +49,7 @@ object Updates {
      */
     fun shaIn(text: String?): String? {
         val line = text?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() } ?: return null
-        val token = line.split(Regex("\\s+")).firstOrNull()?.lowercase() ?: return null
+        val token = line.split(WHITESPACE).firstOrNull()?.lowercase() ?: return null
         return if (token.length == 64 && token.all { it in "0123456789abcdef" }) token else null
     }
 

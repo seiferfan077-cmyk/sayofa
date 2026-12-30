@@ -113,6 +113,10 @@ object Grammar {
         "search", "set_clip", "call", "volume", "ask", "confirm", "done", "note", "key", "remember", "plan", "why"
     )
     private val bullet = Regex("^(?:[-*•]+|\\d+[.)])\\s+")
+    // parse() runs on every line the model writes, so these are compiled once instead of per call.
+    private val NUMBER = Regex("-?\\d{1,5}")
+    private val INTEGER = Regex("-?\\d+")
+    private val REF = Regex("#\\d{1,4}")
     private val call = Regex("^([a-zA-Z_]+)\\((.*)\\)$")
 
     private val proseConnectors = setOf(
@@ -143,7 +147,7 @@ object Grammar {
             val parts = t.text.split(',').filter { it.isNotEmpty() }
             if (parts.isEmpty()) return null
             for (p in parts) {
-                if (!p.matches(Regex("-?\\d{1,5}"))) return null
+                if (!p.matches(NUMBER)) return null
                 out += p.toInt()
             }
         }
@@ -172,13 +176,13 @@ object Grammar {
         if ((verb == "tap" || verb == "go") && rest.size == 1 && !rest[0].quoted && rest[0].text.lowercase() in bare) {
             verb = rest[0].text.lowercase(); rest = emptyList()
         }
-        val refs = rest.filter { !it.quoted && it.text.matches(Regex("#\\d{1,4}")) }.map { it.text.drop(1).toInt() }
+        val refs = rest.filter { !it.quoted && it.text.matches(REF) }.map { it.text.drop(1).toInt() }
         val ref = refs.getOrNull(0)
         val ref2 = refs.getOrNull(1)
-        val nums = rest.filter { !it.quoted && it.text.matches(Regex("-?\\d{1,5}")) }.map { it.text.toInt() }
+        val nums = rest.filter { !it.quoted && it.text.matches(NUMBER) }.map { it.text.toInt() }
         val quotes = rest.filter { it.quoted }.map { it.text }
         val quoted = quotes.getOrNull(0)
-        val words = rest.filter { !it.quoted && !it.text.startsWith("#") && !it.text.matches(Regex("-?\\d+")) }
+        val words = rest.filter { !it.quoted && !it.text.startsWith("#") && !it.text.matches(INTEGER) }
 
         if (verb in setOf("tap", "double", "long", "drag", "swipe") &&
             nums.take(if (verb == "drag" || verb == "swipe") 4 else 2).any { it !in 0..1000 }) return null
