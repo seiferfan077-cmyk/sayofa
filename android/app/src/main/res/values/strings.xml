@@ -508,4 +508,6 @@
     <string name="chat_working">Working on it…</string>
     <string name="session_end_screen_locked">Session ended: the screen was locked.</string>
     <string name="session_end_control_revoked">Session ended: the phone turned Sayofa Controls off.</string>
+    <string name="btn_keep_alive">Stop the phone from closing Sayofa</string>
+    <string name="btn_autostart">Allow autostart</string>
 </resources>

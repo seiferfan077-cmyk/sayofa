@@ -466,4 +466,6 @@
     <string name="text_action_label">اسأل سيوفة</string>
     <string name="session_end_screen_locked">الجلسة قفلت: الشاشة اتقفلت.</string>
     <string name="session_end_control_revoked">الجلسة قفلت: الموبايل قفل تحكم سيوفة.</string>
+    <string name="btn_keep_alive">امنع الموبايل يقفل سيوفة</string>
+    <string name="btn_autostart">اسمح بالتشغيل التلقائي</string>
 </resources>

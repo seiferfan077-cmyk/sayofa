@@ -3,6 +3,8 @@ package com.sayofa.assistant
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 
@@ -16,6 +18,9 @@ import android.view.accessibility.AccessibilityManager
  * in the settings screen so a phone that stores it differently can be diagnosed instead of guessed.
  */
 object Access {
+    /** The settings action that opens one accessibility service's own page (the constant is not in every SDK). */
+    private const val ACTION_SERVICE_DETAILS = "android.settings.ACCESSIBILITY_DETAILS_SETTINGS"
+
     fun component(ctx: Context) = ComponentName(ctx, AgentService::class.java)
 
     /** One entry of the system list, as package and class. MIUI and others write it in several shapes. */
@@ -78,6 +83,27 @@ object Access {
     }.getOrDefault(false)
 
     /** Switched on in the system settings, connected to this process or not. */
+    /**
+     * The settings screen for this service alone, with the switch right there. The full accessibility list
+     * makes the user hunt for the entry, and a phone that dropped it looks empty. Falls back to the list with
+     * the entry highlighted on older Androids.
+     */
+    fun settingsIntent(ctx: Context): Intent {
+        val cmp = component(ctx)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val direct = Intent(ACTION_SERVICE_DETAILS)
+                .putExtra(Intent.EXTRA_COMPONENT_NAME, cmp.flattenToString())
+            if (direct.resolveActivity(ctx.packageManager) != null) return direct
+        }
+        val entry = cmp.flattenToString()
+        return Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+            putExtra(":settings:fragment_args_key", entry)
+            putExtra(":settings:show_fragment_args", android.os.Bundle().apply {
+                putString(":settings:fragment_args_key", entry)
+            })
+        }
+    }
+
     fun isEnabled(ctx: Context): Boolean {
         val cmp = component(ctx)
         return listedIn(rawList(ctx), cmp.packageName, cmp.className) || managerListed(ctx)

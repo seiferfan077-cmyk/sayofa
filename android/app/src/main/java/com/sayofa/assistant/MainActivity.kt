@@ -766,12 +766,10 @@ class MainActivity : Activity() {
     /** Opens the Accessibility settings. The service brings Sayofa back when the user turns it on. */
     private fun openAccessibilitySettings() {
         prefs.accessSetupAt = System.currentTimeMillis()
-        // These extras make the Settings app scroll to the Sayofa entry and highlight it.
-        val entry = "$packageName/${AgentService::class.java.name}"
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-            putExtra(":settings:fragment_args_key", entry)
-            putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", entry) })
-        })
+        // Straight to the Sayofa service page: one switch, no hunting in a list that may look empty.
+        runCatching { startActivity(Access.settingsIntent(this)) }.onFailure {
+            runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
     }
 
     private fun openAppInfo() {
@@ -1104,7 +1102,21 @@ class MainActivity : Activity() {
                         textSize = 15f; setTextColor(accentRed); setTypeface(typeface, Typeface.BOLD)
                     }, lp(bottom = 6))
                     addView(setupDetail(getString(R.string.setup_access_dropped_desc)), lp(bottom = 10))
-                    addView(pillButton(getString(R.string.btn_open_accessibility), accentBlue) { openAccessibilitySettings() }, lp(bottom = 12))
+                    addView(pillButton(getString(R.string.btn_open_accessibility), accentBlue) { openAccessibilitySettings() }, lp(bottom = 8))
+                    // The cause is the phone stopping the app, so the two switches that stop it come first.
+                    addView(
+                        pillButton(getString(R.string.btn_keep_alive), accentGreen) {
+                            requestUnrestrictedBattery()
+                        },
+                        lp(bottom = 8),
+                    )
+                    if (Oem.isMiui()) {
+                        addView(
+                            pillButton(getString(R.string.btn_autostart), accentGreen) { Oem.openAutostart(this@MainActivity) },
+                            lp(bottom = 8),
+                        )
+                    }
+                    addView(setupDetail(getString(R.string.keepalive_why)), lp(bottom = 12))
                 } else {
                     addView(setupDetail(getString(R.string.setup_access_desc) + samsungHint()), lp(bottom = 10))
                     addView(pillButton(getString(R.string.btn_open_accessibility), accentBlue) { openAccessibilitySettings() }, lp(bottom = 12))

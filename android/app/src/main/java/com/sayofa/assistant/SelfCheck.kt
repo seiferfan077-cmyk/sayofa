@@ -41,7 +41,13 @@ object SelfCheck {
     const val MAX_NOTES = 3
 
     /** The pure part: a crash body, a fault and the control state in, one diagnosis out. */
-    fun diagnose(crash: String, fault: SessionFault?, access: Access.State, hasCredentials: Boolean): Diagnosis {
+    fun diagnose(
+        crash: String,
+        fault: SessionFault?,
+        access: Access.State,
+        hasCredentials: Boolean,
+        batteryExempt: Boolean = true,
+    ): Diagnosis {
         if (!hasCredentials) {
             return Diagnosis(
                 id = "no-account",
@@ -90,11 +96,16 @@ object SelfCheck {
             }
         }
         if (access == Access.State.DROPPED) {
+            val likely = if (!batteryExempt) {
+                " السبب الأغلب إن الموبايل بيقفل التطبيق عشان البطارية — اسمحله يشتغل من غير قيود."
+            } else {
+                ""
+            }
             return Diagnosis(
                 id = "access-dropped",
                 cause = "النظام فصل التحكم",
                 repair = Diagnosis.Repair.REARM_WAKE,
-                note = "النظام فصل تحكم سيوفة (حصل قبل كده في HyperOS). رجّعت الاستماع، بس لازم تفتح الصلاحية تاني.",
+                note = "النظام فصل تحكم سيوفة. لازم تفتح الصلاحية تاني." + likely,
             )
         }
         if (access == Access.State.OFF) {
@@ -165,7 +176,11 @@ object SelfCheck {
             val at = AgentService.lastFaultAt
             at == 0L || System.currentTimeMillis() - at < FAULT_MAX_AGE_MS
         }
-        val diagnosis = diagnose(crash, fault, access, hasCredentials)
+        val exempt = runCatching {
+            ctx.getSystemService(android.os.PowerManager::class.java)
+                ?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+        }.getOrDefault(true)
+        val diagnosis = diagnose(crash, fault, access, hasCredentials, batteryExempt = exempt)
 
         when (diagnosis.repair) {
             Diagnosis.Repair.CLEAR_FAULT -> AgentService.clearFault()
