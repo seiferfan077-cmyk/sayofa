@@ -555,15 +555,17 @@ class AgentService : AccessibilityService(), Voice.Listener {
         stopService(Intent(this, VoiceService::class.java))
         TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
         L.i(TAG, "session ended ($reason)")
-        // A session that ended badly is checked here, while the fault code is still fresh.
-        scope.launch(Dispatchers.IO) {
+        // A session that ended badly is checked here, while the fault code is still fresh. It runs on its own
+        // thread, not on the service scope: the last call is "service destroyed", which cancels that scope.
+        val app = applicationContext
+        Thread {
             runCatching {
-                val note = SelfCheck.run(this@AgentService, prefs, prefs.hasActiveCredentials)
+                val note = SelfCheck.run(app, Prefs(app), Prefs(app).hasActiveCredentials)
                 if (!note.isNullOrBlank()) {
-                    ChatLog.append(this@AgentService, user = false, text = note, kind = ChatEntry.KIND_NOTE)
+                    ChatLog.append(app, user = false, text = note, kind = ChatEntry.KIND_NOTE)
                 }
             }
-        }
+        }.start()
     }
 
     suspend fun awaitIdle(quietMs: Long = 220, maxMs: Long = 1500) {

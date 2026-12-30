@@ -31,10 +31,15 @@ class ChatActivity : Activity() {
     private lateinit var input: EditText
     private var rendered = -1
     private var visible = false
+    /** The "working on it" line, shown between a request and its answer. */
+    private var pendingView: View? = null
 
     private companion object {
         /** How many of the newest lines are drawn when the chat opens. */
         const val RENDER_TAIL = 80
+
+        /** A request older than this is not "in progress" any more; the working line would be a lie. */
+        const val PENDING_SHOWN_MS = 10 * 60_000L
     }
 
     private val density get() = resources.displayMetrics.density
@@ -88,6 +93,7 @@ class ChatActivity : Activity() {
         renderAll()
         ChatLog.setListener { entry ->
             runOnUiThread {
+                if (!entry.user) hidePending()
                 if (!visible) return@runOnUiThread
                 addEntry(entry)
                 rendered = ChatLog.snapshot().size
@@ -119,6 +125,7 @@ class ChatActivity : Activity() {
         if (text.isEmpty()) return
         input.setText("")
         ChatLog.append(this, user = true, text = text)
+        showPending()
         val svc = AgentService.instance
         if (svc == null) {
             ChatLog.append(this, false, getString(R.string.chat_need_service), ChatEntry.KIND_NOTE)
@@ -139,6 +146,7 @@ class ChatActivity : Activity() {
     // ---- drawing ---------------------------------------------------------------------------
 
     private fun renderAll() {
+        hidePending()
         column.removeAllViews()
         val entries = ChatLog.snapshot()
         if (entries.isEmpty()) {
@@ -149,7 +157,28 @@ class ChatActivity : Activity() {
         // A long thread opens on its tail: 400 rich replies would make the screen take a second to draw.
         for (entry in entries.takeLast(RENDER_TAIL)) addEntry(entry)
         rendered = entries.size
+        val last = entries.last()
+        if (last.user && System.currentTimeMillis() - last.at < PENDING_SHOWN_MS) showPending()
         scrollDown()
+    }
+
+    /** A quiet line while the agent works, so a typed task is never met with silence. */
+    private fun showPending() {
+        if (pendingView != null) return
+        val view = TextView(this).apply {
+            text = getString(R.string.chat_working)
+            setTextColor(muted)
+            textSize = 13f
+            setPadding(dp(2f), dp(4f), dp(2f), dp(4f))
+        }
+        pendingView = view
+        column.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10f) })
+        scrollDown()
+    }
+
+    private fun hidePending() {
+        pendingView?.let { column.removeView(it) }
+        pendingView = null
     }
 
     private fun addEntry(entry: ChatEntry) {
@@ -266,6 +295,17 @@ class ChatActivity : Activity() {
             setOnClickListener { send() }
         }
         wrap.addView(send, LinearLayout.LayoutParams(dp(46f), dp(46f)))
+        send.isEnabled = false
+        send.alpha = 0.4f
+        input.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val ready = !s.isNullOrBlank()
+                send.isEnabled = ready
+                send.alpha = if (ready) 1f else 0.4f
+            }
+        })
         return wrap
     }
 }

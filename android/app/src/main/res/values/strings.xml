@@ -505,4 +505,5 @@
     <string name="stop_no_progress">the screen stopped changing after 3 tries</string>
     <string name="stop_max_turns">the step limit for one task was reached</string>
     <string name="stop_too_long">the task ran longer than the time limit</string>
+    <string name="chat_working">Working on it…</string>
 </resources>
