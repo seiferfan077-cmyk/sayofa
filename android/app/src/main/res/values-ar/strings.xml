@@ -452,4 +452,12 @@
 • التحكم مش شغال؟ شغّل تحكم سيوفة من إعدادات إمكانية الوصول.</string>
     <string name="lang_arabic">العربية</string>
     <string name="setup_block_steps">١. دوس «تحكم سيوفة».\n٢. اقفل الرسالة وارجع هنا.\n٣. سيوفة هيفتح معلومات التطبيق. دوس القايمة ⋮ فوق.\n٤. دوس «%1$s». الموبايل ممكن يطلب بصمة أو رقم سري.</string>
+    <string name="chat_title">سيوفة</string>
+    <string name="chat_subtitle">وكيلك على الموبايل</string>
+    <string name="chat_open">الشات</string>
+    <string name="chat_hint">اكتب اللي عايزه…</string>
+    <string name="chat_send">ابعت</string>
+    <string name="chat_close">رجوع</string>
+    <string name="chat_welcome">أهلاً، أنا سيوفة. اكتب اللي عايزه وأنا أعمله، وأقدر أكمّل وأنا في الخلفية.</string>
+    <string name="chat_need_service">التحكم مقفول. افتح صلاحية «سيوفة» من إعدادات إمكانية الوصول الأول.</string>
 </resources>
