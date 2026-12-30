@@ -483,4 +483,7 @@
     <string name="usage_all_fmt">كل المزوّدين: %1$s داخل / %2$s خارج</string>
     <string name="usage_note">محسوب من أرقام الاستخدام اللي المزوّد بيرجّعها. بيتصفّر لما المفتاح يتغير.</string>
     <string name="stop_no_step">الموديل مبعتش خطوة مفهومة مرتين ورا بعض</string>
+    <string name="diag_share">شارك السجل</string>
+    <string name="diag_share_subject">سجل سيوفة</string>
+    <string name="diag_running_log">السجل الجاري</string>
 </resources>

@@ -525,4 +525,7 @@
     <string name="usage_all_fmt">All providers: %1$s in / %2$s out</string>
     <string name="usage_note">Counted from the provider\'s own usage numbers. Clears when the key changes.</string>
     <string name="stop_no_step">the model sent no usable step twice in a row</string>
+    <string name="diag_share">Share log</string>
+    <string name="diag_share_subject">Sayofa log</string>
+    <string name="diag_running_log">Running log</string>
 </resources>

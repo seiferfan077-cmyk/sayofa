@@ -17,6 +17,7 @@ sealed interface QuickCommand {
     data object CloseApp : QuickCommand
     data object CloseAll : QuickCommand
     data object Status : QuickCommand
+    data object Logs : QuickCommand
     data class SplitApps(val firstApp: String, val secondApp: String) : QuickCommand
 }
 
@@ -72,6 +73,11 @@ object QuickCommandMatcher {
             "clear everything", "clear all", "clear all apps", "clear all the apps",
             "close all windows",
             "سكر كل التطبيقات", "سكر كلشي", "اغلق كل التطبيقات", "مسح الكل",
+        ),
+        QuickCommand.Logs to setOf(
+            "the log", "logs", "open the log", "show the log", "show me the log", "diagnostics",
+            "diagnostic log", "the diagnostics",
+            "سجل التشخيص", "اللوج", "لوج", "اللوجات", "التشخيص", "سجل الاخطاء", "افتح اللوج",
         ),
         QuickCommand.Status to setOf(
             "what are you doing", "what did you do", "what did you search for",

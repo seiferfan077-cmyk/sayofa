@@ -27,7 +27,11 @@ import java.util.Locale
  * Nothing here needs the accessibility service or a session, so it still works when everything else is broken.
  */
 class CrashActivity : Activity() {
-    companion object { const val EXTRA_FILE = "file" }
+    companion object {
+        const val EXTRA_FILE = "file"
+        /** Open straight on the running log, for a user who asked to send it. */
+        const val EXTRA_LOG_ONLY = "log_only"
+    }
 
     private var showingLog = false
     private var openedFile: File? = null
@@ -36,6 +40,7 @@ class CrashActivity : Activity() {
         super.onCreate(savedInstanceState)
         applyLightEdgeToEdge(this)
         openedFile = (intent?.getStringExtra(EXTRA_FILE))?.let { File(it) }?.takeIf { it.isFile }
+        if (intent?.getBooleanExtra(EXTRA_LOG_ONLY, false) == true) showingLog = true
         render()
     }
 
@@ -86,6 +91,7 @@ class CrashActivity : Activity() {
             setPadding(0, dp(14f), 0, 0)
         }
         if (showingLog) {
+            row.addView(button(getString(R.string.diag_share)) { shareDiagnostics() })
             row.addView(button(getString(R.string.crash_back)) { showingLog = false; openedFile = null; render() })
             row.addView(button(getString(R.string.crash_restart)) { restart() })
         } else {
@@ -117,6 +123,17 @@ class CrashActivity : Activity() {
             })
         }
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+        val running = CrashStore.logFile(this)
+        if (running.isFile && running.length() > 0) {
+            container.addView(TextView(this).apply {
+                text = getString(R.string.diag_running_log) + "  ·  " + (running.length() / 1024).coerceAtLeast(1) + " KB"
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(0, dp(12f), 0, dp(12f))
+                setTextColor(0xFF272421.toInt())
+                setOnClickListener { openedFile = running; showingLog = false; render() }
+            })
+        }
         files.forEach { f ->
             container.addView(TextView(this).apply {
                 text = fmt.format(Date(f.lastModified())) + "  ·  " + (f.length() / 1024).coerceAtLeast(1) + " KB"
@@ -128,6 +145,22 @@ class CrashActivity : Activity() {
         }
         scroll.removeAllViews()
         scroll.addView(container)
+    }
+
+    /** Hands the version and the newest log lines to whatever app the user picks, so a problem can be read. */
+    private fun shareDiagnostics() {
+        val report = CrashStore.diagnosticReport(this)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.diag_share_subject))
+            putExtra(Intent.EXTRA_TEXT, report)
+        }
+        val chosen = runCatching { Intent.createChooser(send, getString(R.string.diag_share)) }.getOrNull()
+        if (chosen == null || runCatching { startActivity(chosen) }.isFailure) {
+            // No app to share with: the text still reaches the clipboard instead of vanishing.
+            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("sayofa log", report))
+            Toast.makeText(this, getString(R.string.crash_copied), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun button(label: String, onClick: () -> Unit) = TextView(this).apply {

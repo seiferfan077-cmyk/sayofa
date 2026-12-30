@@ -546,6 +546,17 @@ class Agent(private val svc: AgentService) {
                 announceStatus()
                 return true
             }
+            QuickCommand.Logs -> {
+                // The user asks for the log so they can send it: open it, do not read it aloud.
+                runCatching {
+                    svc.startActivity(
+                        android.content.Intent(svc, CrashActivity::class.java)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            .putExtra(CrashActivity.EXTRA_LOG_ONLY, true)
+                    )
+                }
+                return true
+            }
             QuickCommand.Home -> { runInstant(listOf("home")); return true }
             QuickCommand.Back -> { runInstant(listOf("back")); return true }
             QuickCommand.ScrollDown -> { runInstant(listOf("scroll down")); return true }

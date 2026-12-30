@@ -49,4 +49,38 @@ object CrashStore {
 
     /** A handled report older than this is deleted: the newest ones are the ones worth keeping. */
     private const val HANDLED_MAX_AGE_MS = 7L * 24 * 60 * 60_000L
+
+    /** The running log the app writes all day. It holds the timings of every session, not only crashes. */
+    fun logFile(ctx: Context): File = File(ctx.filesDir, "sayofa.log")
+
+    /**
+     * What to send when something went wrong: the app version, then the newest lines of the running log,
+     * cut to something a chat app will actually accept.
+     */
+    fun diagnosticReport(ctx: Context, maxLines: Int = 400, maxChars: Int = 24_000): String = runCatching {
+        val file = logFile(ctx)
+        val tail = if (file.isFile) {
+            val lines = file.readLines()
+            lines.takeLast(maxLines).joinToString("\n")
+        } else ""
+        buildString {
+            append("Sayofa ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n")
+            append("time: ").append(stamp.format(Date())).append('\n')
+            append("crashes kept: ").append(list(ctx).size).append('\n')
+            append("---- log ----\n")
+            append(tail.ifEmpty { "(no log lines)" })
+        }.let { cutSafely(it, maxChars) }
+    }.getOrDefault("Sayofa " + BuildConfig.VERSION_NAME + " - no readable log")
+
+    /**
+     * Cuts a report to [maxChars] without splitting a surrogate pair. A log that ends in half an emoji is a
+     * broken message, and some chat apps refuse to send it at all.
+     */
+    internal fun cutSafely(text: String, maxChars: Int): String {
+        if (maxChars <= 0) return ""
+        if (text.length <= maxChars) return text
+        val lastKept = text[maxChars - 1]
+        val cut = if (Character.isHighSurrogate(lastKept)) maxChars - 1 else maxChars
+        return text.substring(0, cut)
+    }
 }
