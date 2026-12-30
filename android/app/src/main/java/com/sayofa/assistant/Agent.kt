@@ -47,6 +47,9 @@ class Agent(private val svc: AgentService) {
     private var reply: CompletableDeferred<String>? = null
     private var lastScroll: String? = null
     private var prefetch: Deferred<Observation>? = null
+
+    /** Whether the last turn actually contained a step. A turn of pure prose is a wasted step. */
+    private var lastTurnParsed = true
     private var lastUserTouch = 0L
     private var planner: Planner? = null
     var liveClient: LiveSession? = null
@@ -809,6 +812,7 @@ class Agent(private val svc: AgentService) {
             val started = SystemClock.uptimeMillis()
             var turn = 0
             var noProgressTurns = 0
+            var emptyTurns = 0
             var finished = false
             /** Why the loop gave up, as a string resource, so the user is told instead of left waiting. */
             var stopReason = 0
@@ -846,10 +850,13 @@ class Agent(private val svc: AgentService) {
                     if (end == End.DONE) finished = true
                     if (end != End.CONTINUE) break
                     val madeProgress = task.log.size > prevLogSize || task.added.size > prevAddedSize || task.extraContext != prevExtra
+                    if (!lastTurnParsed) emptyTurns++ else emptyTurns = 0
                     if (!madeProgress) {
                         if (++noProgressTurns >= 3) {
                             log("breaking task loop after $noProgressTurns consecutive no-progress turns")
-                            stopReason = R.string.stop_no_progress
+                            // Two turns with no step at all is a different problem from a screen that will not
+                            // change, and the user deserves the right one.
+                            stopReason = if (emptyTurns >= 2) R.string.stop_no_step else R.string.stop_no_progress
                             break
                         }
                     } else {
@@ -1026,6 +1033,7 @@ class Agent(private val svc: AgentService) {
         }
 
         var end = End.CONTINUE
+        var parsedAny = false
         var acted = 0
         var drewInTurn = false
         var informed = false
@@ -1038,6 +1046,7 @@ class Agent(private val svc: AgentService) {
             for (line in lines) {
                 val cmd = Grammar.parse(line)
                 if (cmd == null) { log("skip: $line"); continue }
+                parsedAny = true
                 if (cmd.mutating) {
                     val health = svc.checkExecutionHealth(voiceRequired = voiceRequired)
                     if (health is ExecutionHealthVerdict.Paused) {
@@ -1047,8 +1056,10 @@ class Agent(private val svc: AgentService) {
                     }
                 }
                 if (previousBatchCmd != null) {
-                    val fresh = if (previousBatchCmd.verb in Cmd.DRAWING && cmd.verb in Cmd.DRAWING) current else svc.screen.tree(forceFresh = true)
-                    if (!BatchPolicy.canContinue(previousBatchCmd, cmd, current, fresh)) break
+                    val prev = previousBatchCmd
+                    // Only pay for a fresh tree when the pair's rule actually reads it.
+                    val fresh = if (BatchPolicy.needsFreshLook(prev.verb, cmd.verb)) svc.screen.tree(forceFresh = true) else current
+                    if (!BatchPolicy.canContinue(prev, cmd, current, fresh)) break
                     current = fresh
                 }
                 if (cmd.verb == "ignore") { end = End.IGNORED; break }
@@ -1102,6 +1113,7 @@ class Agent(private val svc: AgentService) {
             task.log += "screen -> $diff"
             task.stuck = if (!drewInTurn && svc.windowSerial == serial && after.fingerprint == obs.fingerprint) task.stuck + 1 else 0
         }
+        lastTurnParsed = parsedAny
         log("turn $n: look ${tLook - t0} ms, first text ${if (tFirstText > 0) tFirstText - tLook else -1} ms, " +
             "first act ${if (tFirstAct > 0) tFirstAct - t0 else -1} ms, total ${SystemClock.uptimeMillis() - t0} ms")
         end

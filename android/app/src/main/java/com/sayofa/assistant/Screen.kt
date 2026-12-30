@@ -682,6 +682,27 @@ object TargetResolver {
 
 /** Verified multi-step batching beyond Calculator (Action #20). */
 object BatchPolicy {
+    /**
+     * Whether letting [nextVerb] follow [prevVerb] needs a fresh look at the screen first. A pair whose
+     * rule never reads the new observation skips the read: a full tree walk per batched step is the most
+     * expensive thing the agent does, and skipping it is a direct saving on every long task.
+     */
+    fun needsFreshLook(prevVerb: String, nextVerb: String): Boolean {
+        if (prevVerb in Cmd.DRAWING && nextVerb in Cmd.DRAWING) return false
+        if (prevVerb in TYPING && nextVerb in AFTER_TYPING) return false
+        return true
+    }
+
+    private val TYPING = setOf("type", "replace")
+    private val AFTER_TYPING = setOf("enter", "key", "hide_keyboard")
+
+    /**
+     * Two typing steps in a row on the same field are one batch, not two model turns. A long message the
+     * model split across lines used to cost a full re-look and a new turn for the second half.
+     */
+    fun sameFieldTyping(prev: Cmd, next: Cmd): Boolean =
+        prev.verb in TYPING && next.verb in TYPING && (next.ref == null || next.ref == prev.ref)
+
     fun canContinue(prev: Cmd, next: Cmd, before: Observation, fresh: Observation): Boolean {
         if (prev.verb in Cmd.DRAWING && next.verb in Cmd.DRAWING) {
             return before.pkg == fresh.pkg
@@ -696,8 +717,13 @@ object BatchPolicy {
                 if (sameRef && stillEditable) return true
             }
         }
-        if (prev.verb in setOf("type", "replace") && next.verb in setOf("enter", "key", "hide_keyboard")) {
+        if (prev.verb in TYPING && next.verb in AFTER_TYPING) {
             return true
+        }
+        // Still the same field on screen and the keyboard is up: the second half of a long text can follow
+        // without giving the turn back to the model.
+        if (sameFieldTyping(prev, next)) {
+            return fresh.keyboard || fresh.elements.any { it.editable || it.role == "field" }
         }
         if (prev.verb in setOf("type", "replace") && next.verb == "tap") {
             val target = next.ref?.let { before.element(it) } ?: next.text?.let { before.findByLabel(it) }

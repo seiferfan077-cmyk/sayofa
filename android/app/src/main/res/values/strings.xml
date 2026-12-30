@@ -524,4 +524,5 @@
     <string name="usage_balance_unavailable">Credit left: not available from the provider</string>
     <string name="usage_all_fmt">All providers: %1$s in / %2$s out</string>
     <string name="usage_note">Counted from the provider\'s own usage numbers. Clears when the key changes.</string>
+    <string name="stop_no_step">the model sent no usable step twice in a row</string>
 </resources>

@@ -482,4 +482,5 @@
     <string name="usage_balance_unavailable">الرصيد الفاضل: مش متاح من المزوّد</string>
     <string name="usage_all_fmt">كل المزوّدين: %1$s داخل / %2$s خارج</string>
     <string name="usage_note">محسوب من أرقام الاستخدام اللي المزوّد بيرجّعها. بيتصفّر لما المفتاح يتغير.</string>
+    <string name="stop_no_step">الموديل مبعتش خطوة مفهومة مرتين ورا بعض</string>
 </resources>
