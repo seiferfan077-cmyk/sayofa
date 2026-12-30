@@ -361,7 +361,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
                 .onFailure {
                     L.w(TAG, "foreground service failed: ${it.message}")
                     overlay.agentText(
-                        Prompt.problem(this, prefs.languageMode != "en", it.message ?: "foreground service failed"),
+                        FaultText.say(this, prefs.languageMode != "en", it.message ?: "foreground service failed"),
                         6000,
                     )
                 }
@@ -518,7 +518,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
             overlay.state(AgentState.WAKE)
         } else {
             overlay.state(AgentState.IDLE)
-            overlay.agentText(Prompt.problem(this, prefs.languageMode != "en", wake.status), 6000)
+            overlay.agentText(FaultText.say(this, prefs.languageMode != "en", wake.status), 6000)
             AgentService.recordFault("WakeWord", wake.status.ifBlank { "wake word did not start" })
             scheduleWakeRetry()
         }

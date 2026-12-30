@@ -896,10 +896,10 @@ class Agent(private val svc: AgentService) {
                 if (!task.retriedAfterTransient && RetryPolicy.isTransient(msg)) {
                     task.retriedAfterTransient = true
                     log("transient failure, retrying the task once: $msg")
-                    svc.overlay.agentText(Prompt.problem(svc, userArabic, msg), 2500)
+                    svc.overlay.agentText(FaultText.say(svc, userArabic, msg, providerDisplayName()), 2500)
                     main.post { startTask(task.text, null) }
                 } else {
-                    svc.overlay.agentText(Prompt.problem(svc, userArabic, msg), 8000)
+                    svc.overlay.agentText(FaultText.say(svc, userArabic, msg, providerDisplayName()), 8000)
                 }
             } finally {
                 // Mark NOT busy BEFORE updating pill or re-arming WakeWord (fixes pill stuck on WAITING & WakeWord not re-arming!).
@@ -993,7 +993,7 @@ class Agent(private val svc: AgentService) {
                 log("screenshot failed: the agent is working from the element table only")
                 if (!warnedNoScreenshot) {
                     warnedNoScreenshot = true
-                    svc.overlay.agentText(Prompt.problem(svc, prefs.languageMode != "en", "screenshot unavailable"), 4000)
+                    svc.overlay.agentText(FaultText.say(svc, prefs.languageMode != "en", "screenshot unavailable", ""), 4000)
                 }
             }
         }

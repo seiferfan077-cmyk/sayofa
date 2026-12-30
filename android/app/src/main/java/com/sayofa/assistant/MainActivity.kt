@@ -1662,11 +1662,13 @@ class MainActivity : Activity() {
             setOnClickListener { AgentService.clearFault(); refresh() }
         })
         cardBox.addView(headerRow, lp(bottom = 4))
-        cardBox.addView(TextView(this).apply {
-            text = fault.detail
-            textSize = 12f
-            setTextColor(textPrimary)
-        }, lp(bottom = 4))
+        if (fault.detail.isNotBlank()) {
+            cardBox.addView(TextView(this).apply {
+                text = getString(R.string.fault_technical_fmt, fault.detail)
+                textSize = 11.5f
+                setTextColor(textMuted)
+            }, lp(bottom = 4))
+        }
         cardBox.addView(mutedText(getString(stepsRes)), lp(bottom = 10))
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val (actionText, actionClick) = when (fault.fix) {

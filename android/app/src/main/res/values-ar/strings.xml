@@ -486,4 +486,11 @@
     <string name="diag_share">شارك السجل</string>
     <string name="diag_share_subject">سجل سيوفة</string>
     <string name="diag_running_log">السجل الجاري</string>
+    <string name="fault_say_60">مفتاح الـ API أو الحساب محتاج مراجعة. افتح الإعدادات وظبّطه.</string>
+    <string name="fault_say_61">الشاشة مش متاحة دلوقتي. جرّب تاني بعد لحظة.</string>
+    <string name="fault_say_62">الميكروفون مش متاح. تقدر تكتب طلبك بدل ما تتكلم.</string>
+    <string name="fault_say_63">الموبايل قفل تحكم سيوفة. رجّعه من الإعدادات.</string>
+    <string name="fault_say_64">حصلت مشكلة لحظية. هحاول تاني.</string>
+    <string name="fault_say_65">الحساب وصل حد الاستخدام. استنى شوية أو غيّر الموديل.</string>
+    <string name="fault_technical_fmt">السبب التقني: %1$s</string>
 </resources>

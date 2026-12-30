@@ -528,4 +528,11 @@
     <string name="diag_share">Share log</string>
     <string name="diag_share_subject">Sayofa log</string>
     <string name="diag_running_log">Running log</string>
+    <string name="fault_say_60">The API key or the account needs attention. Open the settings and fix it.</string>
+    <string name="fault_say_61">The screen is not available right now. Try again in a moment.</string>
+    <string name="fault_say_62">The microphone is not available. You can type the request instead.</string>
+    <string name="fault_say_63">The phone turned Sayofa Controls off. Turn it back on.</string>
+    <string name="fault_say_64">Something went wrong for a moment. I will try again.</string>
+    <string name="fault_say_65">The account reached its usage limit. Wait a bit or switch the model.</string>
+    <string name="fault_technical_fmt">Technical reason: %1$s</string>
 </resources>
