@@ -29,7 +29,14 @@ class Choice(val title: String, val detail: String = "", val icon: Int = 0, val 
 
 private fun Activity.px(v: Float) = (v * resources.displayMetrics.density).toInt()
 
-fun Activity.iconView(res: Int, tint: Int) = ImageView(this).apply {
+fun Activity.iconView(res: Int, tint: Int, description: String? = null) = ImageView(this).apply {
+    // An icon beside a label is decoration: TalkBack should read the label, not announce an empty image.
+    contentDescription = description
+    importantForAccessibility = if (description.isNullOrBlank()) {
+        View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    } else {
+        View.IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
     setImageResource(res)
     setColorFilter(tint)
     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
