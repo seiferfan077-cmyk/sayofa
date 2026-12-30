@@ -309,7 +309,11 @@ class Screen(private val svc: AgentService) {
         val candidate = Observation(
             pkg = pkg,
             app = appLabel(pkg),
-            elements = out,
+            elements = UiTreePrioritizer.dedupe(out) { e ->
+                // Same target described twice: same role, same words, same box. The model would see two
+                // numbers for one button and could tap the wrong twin.
+                e.role + "|" + e.label + "|" + e.value + "|" + e.bounds
+            },
             width = w,
             height = h,
             keyboard = keyboard,
@@ -553,6 +557,14 @@ object UiTreePrioritizer {
             .take(budget)
             .mapTo(HashSet()) { it.index }
         return items.withIndex().filter { it.index in keep }.map { it.value }
+    }
+
+    /** Keeps the first of any exact repeats, in order, so element numbers never point at the same target twice. */
+    fun <T> dedupe(items: List<T>, keyOf: (T) -> String): List<T> {
+        val seen = HashSet<String>(items.size)
+        val out = ArrayList<T>(items.size)
+        for (item in items) if (seen.add(keyOf(item))) out += item
+        return out
     }
 
     fun score(e: Element): Int {

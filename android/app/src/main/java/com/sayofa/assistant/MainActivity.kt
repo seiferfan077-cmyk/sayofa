@@ -2075,7 +2075,8 @@ class MainActivity : Activity() {
         optionalPermList.addView(accessRow(getString(R.string.allow_screens), prefs.screenshotConsent) {
             if (prefs.screenshotConsent) {
                 prefs.screenshotConsent = false
-                AgentService.instance?.takeIf { it.sessionOn && prefs.provider == "sayofa" }?.endSession("permission revoked")
+                AgentService.instance?.takeIf { it.sessionOn && prefs.provider == "sayofa" }
+                    ?.endSession("permission revoked", notice = getString(R.string.session_end_control_revoked))
                 refresh()
             } else {
                 AlertDialog.Builder(this, dialogTheme).setTitle(R.string.allow_screens).setMessage(R.string.allow_screens_hint)

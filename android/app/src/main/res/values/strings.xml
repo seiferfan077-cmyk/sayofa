@@ -506,4 +506,6 @@
     <string name="stop_max_turns">the step limit for one task was reached</string>
     <string name="stop_too_long">the task ran longer than the time limit</string>
     <string name="chat_working">Working on it…</string>
+    <string name="session_end_screen_locked">Session ended: the screen was locked.</string>
+    <string name="session_end_control_revoked">Session ended: the phone turned Sayofa Controls off.</string>
 </resources>

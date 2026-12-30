@@ -390,7 +390,9 @@ class AgentService : AccessibilityService(), Voice.Listener {
                             if (sessionId == id && sessionOn) endSession("screen sharing stopped")
                         }
                     }
-                    if (!started) endSession("screen sharing failed")
+                    if (!started) {
+                        endSession("screen sharing failed", notice = Strings.of(this@AgentService, prefs).getString(R.string.share_stopped))
+                    }
                 }
             }
         }
@@ -548,7 +550,8 @@ class AgentService : AccessibilityService(), Voice.Listener {
         if (notice != null) {
             overlay.showEndPill(notice, 7_000L)
         } else if (showPill) {
-            overlay.showEndPill(reason)
+            // The reason is for the user, so it is said in their language, not as the internal code word.
+            overlay.showEndPill(endReasonText(reason), 7_000L)
         } else {
             overlay.hide()
         }
@@ -566,6 +569,16 @@ class AgentService : AccessibilityService(), Voice.Listener {
                 }
             }
         }.start()
+    }
+
+    /** The end of a session in the user's language, or the raw reason when there is nothing better to say. */
+    private fun endReasonText(reason: String): String {
+        val res = Strings.of(this, prefs)
+        return when {
+            reason == "screen locked" -> res.getString(R.string.session_end_screen_locked)
+            reason.contains("timed out", ignoreCase = true) -> res.getString(R.string.quiet_ended)
+            else -> reason
+        }
     }
 
     suspend fun awaitIdle(quietMs: Long = 220, maxMs: Long = 1500) {

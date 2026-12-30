@@ -460,4 +460,10 @@
     <string name="chat_close">رجوع</string>
     <string name="chat_welcome">أهلاً، أنا سيوفة. اكتب اللي عايزه وأنا أعمله، وأقدر أكمّل وأنا في الخلفية.</string>
     <string name="chat_need_service">التحكم مقفول. افتح صلاحية «سيوفة» من إعدادات إمكانية الوصول الأول.</string>
+    <string name="service_name">تحكم سيوفة</string>
+    <string name="service_description">بيسمح لسيوفة يقرا الشاشة، ويصوّر شبابيك التطبيقات، ويدوس ويسحب ويعمل سكرول ويكتب لما تطلب منه. مفيش حاجة بتشتغل غير لما تشغّل سيوفة.</string>
+    <string name="notif_service_name">خدمة سيوفة في الخلفية</string>
+    <string name="text_action_label">اسأل سيوفة</string>
+    <string name="session_end_screen_locked">الجلسة قفلت: الشاشة اتقفلت.</string>
+    <string name="session_end_control_revoked">الجلسة قفلت: الموبايل قفل تحكم سيوفة.</string>
 </resources>
