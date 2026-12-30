@@ -50,6 +50,9 @@ class Agent(private val svc: AgentService) {
 
     /** Whether the last turn actually contained a step. A turn of pure prose is a wasted step. */
     private var lastTurnParsed = true
+
+    /** The task as it is written on the phone, so a task that dies with the app is not lost silently. */
+    private var taskRecordId: String? = null
     private var lastUserTouch = 0L
     private var planner: Planner? = null
     var liveClient: LiveSession? = null
@@ -818,6 +821,9 @@ class Agent(private val svc: AgentService) {
         val task = Task(UUID.randomUUID().toString(), text)
         current = task
         taskRunning = true
+        taskRecordId = runCatching {
+            TaskStore.of(svc).begin(task.text, "phone").id
+        }.getOrNull()
         log("task ${task.id.take(8)} via ${p.name}: $text")
         taskJob = scope.launch {
             val started = SystemClock.uptimeMillis()
@@ -890,6 +896,7 @@ class Agent(private val svc: AgentService) {
             } catch (e: Exception) {
                 log("task failed: ${e.message}")
                 val msg = e.message ?: e.javaClass.simpleName
+                taskRecordId?.let { id -> runCatching { TaskStore.of(svc).finish(id, TaskRecord.FAILED, msg) }; taskRecordId = null }
                 AgentService.recordFault(providerDisplayName(), msg)
                 // A dropped connection or a busy server is not the end of the task: retry it once, quietly,
                 // before telling the user something went wrong.
@@ -928,6 +935,20 @@ class Agent(private val svc: AgentService) {
                     } else {
                         svc.overlay.state(restState())
                     }
+                }
+                taskRecordId?.let { id ->
+                    runCatching {
+                        val status = when {
+                            finished -> TaskRecord.DONE
+                            ignored -> TaskRecord.STOPPED
+                            stopReason != 0 -> TaskRecord.STOPPED
+                            else -> TaskRecord.STOPPED
+                        }
+                        val ending = if (stopReason != 0) svc.getString(stopReason)
+                        else task.lastAgentMessage?.take(200).orEmpty()
+                        TaskStore.of(svc).finish(id, status, ending)
+                    }
+                    taskRecordId = null
                 }
                 val outcomeSummary = task.log.takeLast(3).joinToString("; ")
                 if (!ignored && (outcomeSummary.isNotBlank() || !task.lastAgentMessage.isNullOrBlank())) {
@@ -1015,6 +1036,10 @@ class Agent(private val svc: AgentService) {
         task.lookNext = false
         if (obs.app.isNotBlank()) task.lastApp = obs.app
         val appNote = svc.memory.noteFor(obs.pkg, obs.app)
+        val taskMemory = if (n == 1) runCatching {
+            val past = TaskStore.of(svc).similar(task.text)
+            if (past.isEmpty()) "" else "PAST SIMILAR TASKS (do not repeat their dead ends):\n" + past.joinToString("\n") { "- $it" }
+        }.getOrDefault("") else ""
         val useThinking = AdaptiveThinking.shouldThink(
             mode = prefs.thinkingMode,
             turnNumber = n,
@@ -1030,7 +1055,7 @@ class Agent(private val svc: AgentService) {
         val producer = launch(Dispatchers.IO) {
             val splitter = LineSplitter()
             try {
-                p.stream(Turn(task.id, Prompt.systemPrompt(prefs.provider, prefs.languageMode, prefs.yoloMode), Prompt.turn(task, obs, n, appNote, conversation.promptBlock()), obs.image, thinking = useThinking)) { chunk ->
+                p.stream(Turn(task.id, Prompt.systemPrompt(prefs.provider, prefs.languageMode, prefs.yoloMode), Prompt.turn(task, obs, n, appNote, conversation.promptBlock(), taskMemory), obs.image, thinking = useThinking)) { chunk ->
                     if (tFirstText == 0L) tFirstText = SystemClock.uptimeMillis()
                     splitter.feed(chunk).forEach { lines.trySend(it) }
                 }
@@ -1095,6 +1120,7 @@ class Agent(private val svc: AgentService) {
                     break
                 }
                 if (tFirstAct == 0L) tFirstAct = SystemClock.uptimeMillis()
+                taskRecordId?.let { id -> runCatching { TaskStore.of(svc).step(id, cmd.raw) } }
                 val result = execute(cmd, current, task)
                 if (result != null) { end = result; break }
                 if (cmd.mutating) {

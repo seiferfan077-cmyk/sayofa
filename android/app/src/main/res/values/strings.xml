@@ -556,4 +556,5 @@
     <string name="web_on_cloud">Running on a cloud browser with your own key.</string>
     <string name="web_live_at">Watch it live: %1$s</string>
     <string name="web_cloud_failed">The cloud browser did not open (key or credit). Running on the phone instead.</string>
+    <string name="task_unfinished_fmt">A task from before never finished: %1$s. Tell me to continue it if you still want it.</string>
 </resources>

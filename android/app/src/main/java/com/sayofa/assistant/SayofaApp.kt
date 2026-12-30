@@ -22,6 +22,14 @@ class SayofaApp : Application() {
                 val prefs = Prefs(this)
                 // A new key is a new account's quota: the token counters start over with it.
                 Usage.syncKeys(prefs)
+                // A task that was running when the app died is not silently gone: the user hears about it.
+                TaskStore.of(this).unfinished()?.let { lost ->
+                    ChatLog.append(
+                        this, user = false,
+                        text = getString(R.string.task_unfinished_fmt, lost.goal.take(80)),
+                        kind = ChatEntry.KIND_NOTE,
+                    )
+                }
                 val note = SelfCheck.run(this, prefs, prefs.hasActiveCredentials)
                 if (!note.isNullOrBlank()) {
                     ChatLog.append(this, user = false, text = note, kind = ChatEntry.KIND_NOTE)

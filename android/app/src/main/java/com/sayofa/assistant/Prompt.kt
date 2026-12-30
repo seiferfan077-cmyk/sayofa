@@ -40,9 +40,12 @@ object Prompt {
         n: Int,
         appNote: String? = null,
         conversation: String = "",
+        /** What the nearest past tasks did, so the agent does not repeat a known dead end. */
+        memory: String = "",
     ): String = buildString {
         // The conversation stays the same during a task, so it comes first: the provider can cache it.
         if (conversation.isNotEmpty()) append(conversation).append('\n')
+        if (memory.isNotEmpty()) append(memory).append('\n')
         if (!appNote.isNullOrBlank()) {
             append("User notes for ${obs.app}:\n").append(appNote).append("\n\n")
         }

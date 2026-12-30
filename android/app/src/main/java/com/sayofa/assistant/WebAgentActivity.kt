@@ -183,13 +183,18 @@ class WebAgentActivity : Activity() {
                 return@launch
             }
             session = s
+            val store = TaskStore.of(this@WebAgentActivity)
+            val record = runCatching { store.begin(task, if (s.kind == "cloud") "web-cloud" else "web-local") }.getOrNull()
             say(getString(if (s.kind == "cloud") R.string.web_on_cloud else R.string.web_on_phone))
             s.liveViewUrl()?.let { say(getString(R.string.web_live_at, it)) }
             try {
-                runTask(task, planner)
+                runTask(task, planner, record?.id)
             } finally {
                 runCatching { s.close() }
                 session = null
+                record?.let { r ->
+                    runCatching { store.finish(r.id, TaskRecord.STOPPED, statusView.text.toString()) }
+                }
             }
         }
     }
@@ -229,7 +234,7 @@ class WebAgentActivity : Activity() {
         }
     }
 
-    private suspend fun runTask(task: String, planner: Planner) {
+    private suspend fun runTask(task: String, planner: Planner, recordId: String? = null) {
         val prefs = Prefs(this)
         val arabic = prefs.languageMode != "en"
         val system = WebPrompt.system(arabic)
@@ -263,8 +268,13 @@ class WebAgentActivity : Activity() {
                     if (!running) break
                     val step = WebSteps.parse(line) ?: continue
                     acted = true
+                    recordId?.let { id -> runCatching { TaskStore.of(this@WebAgentActivity).step(id, line.trim().take(120)) } }
                     when (step) {
-                        is WebStep.Done -> { say(step.message); finished = true }
+                        is WebStep.Done -> {
+                            say(step.message)
+                            recordId?.let { id -> runCatching { TaskStore.of(this@WebAgentActivity).finish(id, TaskRecord.DONE, step.message) } }
+                            finished = true
+                        }
                         is WebStep.Stop -> { say(getString(R.string.web_stopped_reason, step.reason)); finished = true }
                         is WebStep.Open -> { note = "open ${step.url}"; browser.open(step.url); browser.settle() }
                         is WebStep.Tap -> { note = "tap #${step.id}"; browser.click(step.id); browser.settle(3000) }
