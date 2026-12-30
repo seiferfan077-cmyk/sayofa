@@ -493,4 +493,20 @@
     <string name="fault_say_64">حصلت مشكلة لحظية. هحاول تاني.</string>
     <string name="fault_say_65">الحساب وصل حد الاستخدام. استنى شوية أو غيّر الموديل.</string>
     <string name="fault_technical_fmt">السبب التقني: %1$s</string>
+    <string name="web_title">مهام الإنترنت</string>
+    <string name="web_lead">سيوفة بيفتح الصفحة ويقراها وينفّذ الخطوات. لو مش قادر يكمّل بيقف ويقولك السبب.</string>
+    <string name="web_task_hint">عايزني أعمل إيه على الإنترنت؟</string>
+    <string name="web_start">ابدأ</string>
+    <string name="web_stop">وقف</string>
+    <string name="web_ready">جاهز. اكتب المهمة واضغط ابدأ.</string>
+    <string name="web_need_task">اكتب المهمة الأول.</string>
+    <string name="web_need_key">القسم ده محتاج موديل بمفتاح API (DeepSeek أو Gemini أو OpenRouter أو ChatGPT).</string>
+    <string name="web_opening">بفتح الصفحة…</string>
+    <string name="web_no_page">الصفحة مفتحتش. اتأكد من النت والعنوان.</string>
+    <string name="web_reading">بقرا: %1$s</string>
+    <string name="web_stopped_reason">وقفت: %1$s</string>
+    <string name="web_no_step">وقفت: الموديل مبعتش خطوة مفهومة مرتين ورا بعض.</string>
+    <string name="web_max_turns">وقفت: وصلت لحد الخطوات المسموح بيه لمهمة واحدة.</string>
+    <string name="web_failed">وقفت: %1$s</string>
+    <string name="web_stopped_by_user">وقفت بناءً على طلبك.</string>
 </resources>

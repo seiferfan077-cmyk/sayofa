@@ -535,4 +535,20 @@
     <string name="fault_say_64">Something went wrong for a moment. I will try again.</string>
     <string name="fault_say_65">The account reached its usage limit. Wait a bit or switch the model.</string>
     <string name="fault_technical_fmt">Technical reason: %1$s</string>
+    <string name="web_title">Web tasks</string>
+    <string name="web_lead">Sayofa opens the page, reads it, and does the steps. It stops and tells you why if it cannot continue.</string>
+    <string name="web_task_hint">What should I do online?</string>
+    <string name="web_start">Start</string>
+    <string name="web_stop">Stop</string>
+    <string name="web_ready">Ready. Write a task and press Start.</string>
+    <string name="web_need_task">Write the task first.</string>
+    <string name="web_need_key">This section needs a model with an API key (DeepSeek, Gemini, OpenRouter or ChatGPT).</string>
+    <string name="web_opening">Opening the page…</string>
+    <string name="web_no_page">The page did not open. Check the connection and the address.</string>
+    <string name="web_reading">Reading: %1$s</string>
+    <string name="web_stopped_reason">Stopped: %1$s</string>
+    <string name="web_no_step">Stopped: the model sent no usable step twice in a row.</string>
+    <string name="web_max_turns">Stopped: the step limit for one web task was reached.</string>
+    <string name="web_failed">Stopped: %1$s</string>
+    <string name="web_stopped_by_user">Stopped by you.</string>
 </resources>

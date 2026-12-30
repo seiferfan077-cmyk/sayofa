@@ -1580,6 +1580,11 @@ class MainActivity : Activity() {
             startActivity(Intent(this, ChatActivity::class.java))
         }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
 
+        // The web section: the same agent, driving the browser that lives in the app.
+        row.addView(chip(getString(R.string.web_title), R.drawable.ic_play) {
+            startActivity(WebAgentActivity.intent(this))
+        }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
+
         val autoLabel = getString(R.string.lang_auto)
         row.addView(chip(VoiceLanguages.displayName(prefs.languageMode, autoLabel), R.drawable.ic_language) { anchor ->
             val current = prefs.languageMode

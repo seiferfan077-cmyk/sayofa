@@ -50,6 +50,11 @@
         <activity android:name=".SpeedCheckActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize"/>
 
+        <!-- The web section: the agent drives the built-in Chromium WebView on the internet. -->
+        <activity android:name=".WebAgentActivity" android:exported="false"
+            android:label="@string/web_title"
+            android:windowSoftInputMode="adjustResize"/>
+
         <!-- Text Selection Menu ("Ask Sayofa") from any app -->
         <activity android:name=".TextActionActivity" android:exported="true"
             android:label="@string/text_action_label"
