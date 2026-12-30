@@ -515,4 +515,5 @@
     <string name="web_live_at">شاهده مباشر: %1$s</string>
     <string name="web_cloud_failed">المتصفح السحابي مفتحش (المفتاح أو الرصيد). هكمّل على التليفون.</string>
     <string name="task_unfinished_fmt">فيه مهمة من قبل ما خلصتش: %1$s. قولّي أكمّلها لو لسه عايزها.</string>
+    <string name="web_handoff">المهمة دي على الإنترنت، فتحتها في «مهام الإنترنت» عشان تشوفها.</string>
 </resources>

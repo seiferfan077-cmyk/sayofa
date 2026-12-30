@@ -143,6 +143,12 @@ class WebAgentActivity : Activity() {
         root.addView(logScroll)
 
         setContentView(root)
+
+        // The orchestrator hands a web task straight to this screen: fill it and start, the user still watches.
+        intent?.getStringExtra(EXTRA_TASK)?.takeIf { it.isNotBlank() }?.let { handed ->
+            taskInput.setText(handed)
+            runCatching { start() }
+        }
     }
 
     private fun dp(v: Float) = (v * resources.displayMetrics.density).toInt()
@@ -331,6 +337,10 @@ class WebAgentActivity : Activity() {
 
     companion object {
         const val MAX_TURNS = 14
-        fun intent(ctx: Context) = android.content.Intent(ctx, WebAgentActivity::class.java)
+        const val EXTRA_TASK = "task"
+        fun intent(ctx: Context, task: String? = null) =
+            android.content.Intent(ctx, WebAgentActivity::class.java).apply {
+                if (!task.isNullOrBlank()) putExtra(EXTRA_TASK, task)
+            }
     }
 }

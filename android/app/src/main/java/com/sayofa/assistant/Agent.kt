@@ -805,6 +805,26 @@ class Agent(private val svc: AgentService) {
     // ---- Streaming Multi-Action Task Loop ----
 
     private fun startTask(text: String, openFirst: String? = null) {
+        // One place decides where the work runs, before any step is taken.
+        val plan = Orchestrator.plan(text, hasCloudKey = !prefs.cloudBrowserKey.isNullOrBlank(), arabic = userArabic)
+        if (!plan.allowed) {
+            log("refused: ${plan.refusal}")
+            svc.overlay.agentText(plan.refusal, 5000)
+            if (prefs.micMode == "wake" && svc.sessionOn) svc.armWakeIfEnabled()
+            return
+        }
+        log("plan ${plan.summary()}")
+        // A purely online task runs in the web section, where the user can watch the page. Realtime voice providers
+        // cannot drive that loop, so those requests keep the phone agent.
+        if (plan.environment.isWeb && prefs.provider in TURN_BASED_PROVIDERS) {
+            val opened = runCatching {
+                svc.startActivity(WebAgentActivity.intent(svc, text).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isSuccess
+            if (opened) {
+                svc.overlay.agentText(uiRes.getString(R.string.web_handoff), 4000)
+                return
+            }
+        }
         val p = makePlanner() ?: run {
             val hint = when (prefs.provider) {
                 "chatgpt" -> uiRes.getString(R.string.err_signin_chatgpt)
@@ -822,7 +842,7 @@ class Agent(private val svc: AgentService) {
         current = task
         taskRunning = true
         taskRecordId = runCatching {
-            TaskStore.of(svc).begin(task.text, "phone").id
+            TaskStore.of(svc).begin(task.text, plan.environment.id).id
         }.getOrNull()
         log("task ${task.id.take(8)} via ${p.name}: $text")
         taskJob = scope.launch {
@@ -1455,6 +1475,9 @@ class Agent(private val svc: AgentService) {
         const val MAX_TURNS = 30
         const val MAX_TASK_MS = 15 * 60_000L
         const val EARLY_OPEN_STABLE_MS = 300L
+
+        /** Providers that answer one turn at a time, which is what the web section's loop needs. */
+        val TURN_BASED_PROVIDERS = setOf("deepseek", "gemini_flash", "openrouter", "chatgpt", "claude")
     }
 }
 
