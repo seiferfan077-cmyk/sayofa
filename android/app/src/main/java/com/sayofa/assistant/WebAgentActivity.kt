@@ -283,8 +283,8 @@ class WebAgentActivity : Activity() {
                         }
                         is WebStep.Stop -> { say(getString(R.string.web_stopped_reason, step.reason)); finished = true }
                         is WebStep.Open -> { note = "open ${step.url}"; browser.open(step.url); browser.settle() }
-                        is WebStep.Tap -> { note = "tap #${step.id}"; browser.click(step.id); browser.settle(3000) }
-                        is WebStep.TypeInto -> { note = "type #${step.id}"; browser.type(step.id, step.text); browser.settle(2000) }
+                        is WebStep.Tap -> { note = "tap #${step.ref}"; browser.click(step.ref); browser.settle(3000) }
+                        is WebStep.TypeInto -> { note = "type #${step.ref}"; browser.type(step.ref, step.text); browser.settle(2000) }
                         is WebStep.ScrollBy -> { note = if (step.dy > 0) "scroll down" else "scroll up"; browser.scroll(step.dy); browser.settle(2000) }
                         WebStep.Enter -> { note = "enter"; browser.enter(); browser.settle(4000) }
                         WebStep.Back -> { note = "back"; browser.back(); browser.settle(3000) }
@@ -293,6 +293,9 @@ class WebAgentActivity : Activity() {
                     if (finished) break
                 }
                 if (finished) { stopEverything(statusView.text.toString()); return }
+                // Proof, not assumption: the page is read again and the change is written into the next prompt.
+                val after = browser.snapshot()
+                note = WebStability.note(page, after)
                 if (!acted) {
                     emptyTurns++
                     if (emptyTurns >= 2) {

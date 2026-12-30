@@ -4,7 +4,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One thing on the page the agent can point at. [id] is the number it sees and says back. */
-class WebElement(val id: Int, val role: String, val label: String, val value: String)
+class WebElement(val ref: String, val role: String, val label: String, val value: String) {
+    /** The number the model writes after #, which is the reference itself ("7" or "f2-7"). */
+    val id: String get() = ref
+}
 
 /** What the page looks like right now: where we are, what it says, and what can be touched. */
 class WebPage(
@@ -12,6 +15,8 @@ class WebPage(
     val title: String,
     val text: String,
     val elements: List<WebElement>,
+    /** Frames from another site: the page can be read, those parts cannot. */
+    val unreadableFrames: Int = 0,
 ) {
     /** The table the model reads. Same shape as the phone's own screen table, so one prompt style covers both. */
     fun describe(limit: Int = 90): String = buildString {
@@ -24,6 +29,10 @@ class WebPage(
             if (e.label.isNotEmpty()) append(' ').append(Observation.quote(e.label))
             if (e.value.isNotEmpty()) append(" = ").append(Observation.quote(e.value))
             append('\n')
+        }
+        if (unreadableFrames > 0) {
+            append("NOTE: ").append(unreadableFrames)
+                .append(" frame(s) from another site cannot be read. If the thing you need is inside one, say so with stop.\n")
         }
         if (elements.isEmpty()) append("(no elements: the page may still be loading)\n")
     }
@@ -42,7 +51,7 @@ class WebPage(
             for (i in 0 until items.length()) {
                 val o = items.optJSONObject(i) ?: continue
                 elements += WebElement(
-                    id = o.optInt("id", i + 1),
+                    ref = o.optString("id", (i + 1).toString()),
                     role = o.optString("role").take(24),
                     label = o.optString("label").take(80),
                     value = o.optString("value").take(60),
@@ -53,6 +62,7 @@ class WebPage(
                 title = obj.optString("title").take(160),
                 text = obj.optString("text").take(1200),
                 elements = elements,
+                unreadableFrames = obj.optInt("frames", 0),
             )
         }
     }
@@ -64,35 +74,51 @@ object WebScripts {
     val SNAPSHOT = """
         (function(){
           try {
-            var out=[]; var n=0;
-            var all=document.querySelectorAll('a,button,input,textarea,select,[role=button],[role=link],[role=tab],[onclick]');
-            for (var i=0;i<all.length && out.length<120;i++){
-              var e=all[i]; var r=e.getBoundingClientRect();
-              if(!r || r.width<4 || r.height<4) continue;
-              if(r.bottom<-40 || r.top>window.innerHeight*4) continue;
-              if(e.type==='hidden') continue;
-              n++;
-              try { e.setAttribute('data-sayofa-id', String(n)); } catch(x) { continue; }
-              var label=(e.innerText||e.value||e.getAttribute('aria-label')||e.getAttribute('placeholder')||e.getAttribute('title')||e.getAttribute('name')||'').replace(/\s+/g,' ').trim().slice(0,80);
-              var role=e.tagName.toLowerCase(); if(e.type) role+=':'+e.type;
-              var val=(e.value||'').replace(/\s+/g,' ').trim().slice(0,60);
-              out.push({id:n,role:role,label:label,value:val});
+            var out=[]; var n=0; var hiddenFrames=0;
+            function collect(doc, prefix){
+              var all=doc.querySelectorAll('a,button,input,textarea,select,[role=button],[role=link],[role=tab],[onclick]');
+              for (var i=0;i<all.length && out.length<120;i++){
+                var e=all[i]; var r=e.getBoundingClientRect();
+                if(!r || r.width<4 || r.height<4) continue;
+                if(r.bottom<-40 || r.top>window.innerHeight*4) continue;
+                if(e.type==='hidden') continue;
+                n++;
+                var ref=prefix+n;
+                try { e.setAttribute('data-sayofa-id', String(ref)); } catch(x) { continue; }
+                var label=(e.innerText||e.value||e.getAttribute('aria-label')||e.getAttribute('placeholder')||e.getAttribute('title')||e.getAttribute('name')||'').replace(/\s+/g,' ').trim().slice(0,80);
+                var role=e.tagName.toLowerCase(); if(e.type) role+=':'+e.type;
+                if(e.disabled) role+=' (disabled)';
+                if(e.checked) role+=' (checked)';
+                var val=(e.value||'').replace(/\s+/g,' ').trim().slice(0,60);
+                out.push({id:ref,role:role,label:label,value:val});
+              }
+            }
+            collect(document, '');
+            // Same-origin frames are part of the page; a frame from another site cannot be read, and saying so is
+            // better than a page that silently looks empty.
+            var frames=document.querySelectorAll('iframe');
+            for (var f=0; f<frames.length && out.length<120; f++){
+              try {
+                var d=frames[f].contentDocument;
+                if(d && d.body) collect(d, 'f' + (f+1) + '-');
+                else hiddenFrames++;
+              } catch(x) { hiddenFrames++; }
             }
             var body=document.body?document.body.innerText:'';
-            return JSON.stringify({url:location.href,title:document.title,text:(body||'').slice(0,1200),elements:out});
+            return JSON.stringify({url:location.href,title:document.title,text:(body||'').slice(0,1200),frames:hiddenFrames,elements:out});
           } catch(err) { return JSON.stringify({url:location.href,title:document.title,text:'',elements:[]}); }
         })()
     """.trimIndent()
 
-    private fun find(id: Int) = "document.querySelector('[data-sayofa-id=\"$id\"]')"
+    private fun find(ref: String) = "document.querySelector('[data-sayofa-id=\"$ref\"]')"
 
-    fun click(id: Int) = """
-        (function(){var e=${find(id)}; if(!e) return 'missing'; try{e.scrollIntoView({block:'center'});}catch(x){} e.click(); return 'ok';})()
+    fun click(ref: String) = """
+        (function(){var e=${find(ref)}; if(!e) return 'missing'; try{e.scrollIntoView({block:'center'});}catch(x){} e.click(); return 'ok';})()
     """.trimIndent()
 
     /** Fills a field the way a person does: the value, then the events the page listens for. */
-    fun type(id: Int, text: String) = """
-        (function(){var e=${find(id)}; if(!e) return 'missing'; e.focus();
+    fun type(ref: String, text: String) = """
+        (function(){var e=${find(ref)}; if(!e) return 'missing'; e.focus();
           var v=${JSONObject.quote(text)};
           if('value' in e){e.value=v;} else {e.textContent=v;}
           e.dispatchEvent(new Event('input',{bubbles:true}));
@@ -116,8 +142,8 @@ object WebScripts {
 /** One step the agent can take on a page. */
 sealed interface WebStep {
     data class Open(val url: String) : WebStep
-    data class Tap(val id: Int) : WebStep
-    data class TypeInto(val id: Int, val text: String) : WebStep
+    data class Tap(val ref: String) : WebStep
+    data class TypeInto(val ref: String, val text: String) : WebStep
     data class ScrollBy(val dy: Int) : WebStep
     data object Enter : WebStep
     data object Back : WebStep
@@ -162,7 +188,9 @@ object WebSteps {
         }
     }
 
-    private fun ref(text: String): Int? = Regex("#(\\d{1,4})").find(text)?.groupValues?.get(1)?.toIntOrNull()
+    /** A reference is a number, or a number inside a frame like "f2-7". */
+    private fun ref(text: String): String? =
+        Regex("#((?:f\\d{1,2}-)?\\d{1,4})").find(text)?.groupValues?.get(1)
 
     private fun quoted(text: String): String? {
         val first = text.indexOfFirst { it == '"' || it == '\'' }
@@ -220,5 +248,24 @@ object WebPrompt {
         append("TURN: ").append(turn).append('\n')
         if (lastNote.isNotBlank()) append("LAST STEP: ").append(lastNote).append('\n')
         append('\n').append(page.describe())
+    }
+}
+
+/**
+ * A page that is still loading looks the same twice only by accident. Comparing two reads a moment apart is the
+ * cheapest honest test of "settled", and it needs no network events from the WebView.
+ */
+object WebStability {
+    fun same(a: WebPage, b: WebPage): Boolean =
+        a.url == b.url && a.title == b.title &&
+            a.elements.size == b.elements.size &&
+            a.elements.firstOrNull()?.ref == b.elements.firstOrNull()?.ref &&
+            a.elements.lastOrNull()?.ref == b.elements.lastOrNull()?.ref
+
+    /** The note a step carries after the page was checked: proof it moved, or the truth that it did not. */
+    fun note(before: WebPage, after: WebPage): String = when {
+        before.url != after.url -> "page -> ${after.url.take(80)}"
+        !same(before, after) -> "page changed (${before.elements.size} -> ${after.elements.size} elements)"
+        else -> "page unchanged"
     }
 }

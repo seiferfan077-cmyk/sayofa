@@ -23,14 +23,14 @@ class WebStepsTest {
     }
 
     @Test fun tappingAnElement() {
-        assertEquals(WebStep.Tap(7), WebSteps.parse("tap #7"))
-        assertEquals(WebStep.Tap(12), WebSteps.parse("click #12"))
+        assertEquals(WebStep.Tap("7"), WebSteps.parse("tap #7"))
+        assertEquals(WebStep.Tap("12"), WebSteps.parse("click #12"))
         assertNull(WebSteps.parse("tap the search box"))
     }
 
     @Test fun typingIntoAField() {
-        assertEquals(WebStep.TypeInto(3, "أرخص لابتوب"), WebSteps.parse("type #3 \"أرخص لابتوب\""))
-        assertEquals(WebStep.TypeInto(5, "hello world"), WebSteps.parse("fill #5 'hello world'"))
+        assertEquals(WebStep.TypeInto("3", "أرخص لابتوب"), WebSteps.parse("type #3 \"أرخص لابتوب\""))
+        assertEquals(WebStep.TypeInto("5", "hello world"), WebSteps.parse("fill #5 'hello world'"))
         assertNull(WebSteps.parse("type #5 hello"))
         assertNull(WebSteps.parse("type hello"))
     }
@@ -65,7 +65,7 @@ class WebStepsTest {
     }
 
     @Test fun onlyRealStepsCountAsDoingSomething() {
-        assertTrue(WebStep.Tap(1).mutating)
+        assertTrue(WebStep.Tap("1").mutating)
         assertTrue(WebStep.Open("https://a.com").mutating)
         assertTrue(!WebStep.Done("x").mutating)
         assertTrue(!WebStep.Stop("x").mutating)
@@ -78,8 +78,8 @@ class WebStepsTest {
             title = "Example",
             text = "Welcome",
             elements = listOf(
-                WebElement(1, "a", "Search", ""),
-                WebElement(2, "input:text", "query", "laptop"),
+                WebElement("1", "a", "Search", ""),
+                WebElement("2", "input:text", "query", "laptop"),
             ),
         )
         val table = page.describe()
@@ -91,5 +91,32 @@ class WebStepsTest {
     @Test fun anEmptyPageSaysSoInsteadOfLookingBroken() {
         val table = WebPage("", "", "", emptyList()).describe()
         assertTrue(table.contains("no elements"))
+    }
+
+    @Test fun anElementInsideAFrameKeepsItsFrameInTheReference() {
+        val tap = WebSteps.parse("tap #f2-7")
+        assertEquals(WebStep.Tap("f2-7"), tap)
+        val typed = WebSteps.parse("type #f1-3 \"hello\"")
+        assertEquals(WebStep.TypeInto("f1-3", "hello"), typed)
+    }
+
+    @Test fun aPageThatCannotReadAFrameSaysSo() {
+        val page = WebPage("https://a.com", "A", "text", emptyList(), unreadableFrames = 2)
+        assertTrue(page.describe().contains("2 frame(s) from another site cannot be read"))
+    }
+
+    @Test fun aSettledPageLooksTheSameTwice() {
+        val a = WebPage("https://a.com", "A", "t", listOf(WebElement("1", "a", "x", ""), WebElement("2", "b", "y", "")))
+        val b = WebPage("https://a.com", "A", "t", listOf(WebElement("1", "a", "x", ""), WebElement("2", "b", "y", "")))
+        assertTrue(WebStability.same(a, b))
+        assertEquals("page unchanged", WebStability.note(a, b))
+    }
+
+    @Test fun aStepThatMovedThePageIsProven() {
+        val before = WebPage("https://a.com", "A", "t", listOf(WebElement("1", "a", "x", "")))
+        val samePage = WebPage("https://a.com", "A", "t", listOf(WebElement("1", "a", "x", ""), WebElement("2", "b", "y", "")))
+        val otherPage = WebPage("https://a.com/results", "Results", "t", listOf(WebElement("1", "a", "x", "")))
+        assertTrue(WebStability.note(before, samePage).startsWith("page changed"))
+        assertTrue(WebStability.note(before, otherPage).startsWith("page ->"))
     }
 }

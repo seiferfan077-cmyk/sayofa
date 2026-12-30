@@ -32,8 +32,8 @@ interface BrowserSession {
 
     suspend fun open(url: String)
     suspend fun snapshot(): WebPage
-    suspend fun click(id: Int): Boolean
-    suspend fun type(id: Int, text: String): Boolean
+    suspend fun click(ref: String): Boolean
+    suspend fun type(ref: String, text: String): Boolean
     suspend fun scroll(dy: Int)
     suspend fun enter()
     suspend fun back()
@@ -52,9 +52,9 @@ class LocalWebSession(private val webView: WebView, private val onLoading: (Bool
 
     override suspend fun snapshot(): WebPage = WebPage.fromJson(eval(WebScripts.SNAPSHOT))
 
-    override suspend fun click(id: Int): Boolean = eval(WebScripts.click(id)).contains("ok")
+    override suspend fun click(ref: String): Boolean = eval(WebScripts.click(ref)).contains("ok")
 
-    override suspend fun type(id: Int, text: String): Boolean = eval(WebScripts.type(id, text)).contains("ok")
+    override suspend fun type(ref: String, text: String): Boolean = eval(WebScripts.type(ref, text)).contains("ok")
 
     override suspend fun scroll(dy: Int) { eval(WebScripts.scroll(dy)) }
 
@@ -216,12 +216,12 @@ class CloudBrowserSession(
     override suspend fun snapshot(): WebPage =
         WebPage.fromJson(CloudBrowserApi.evaluatedString(cdp?.call("Runtime.evaluate", evalParams(WebScripts.SNAPSHOT)) ?: JSONObject()))
 
-    override suspend fun click(id: Int): Boolean =
-        CloudBrowserApi.evaluatedString(cdp?.call("Runtime.evaluate", evalParams(WebScripts.click(id))) ?: JSONObject())
+    override suspend fun click(ref: String): Boolean =
+        CloudBrowserApi.evaluatedString(cdp?.call("Runtime.evaluate", evalParams(WebScripts.click(ref))) ?: JSONObject())
             ?.contains("ok") == true
 
-    override suspend fun type(id: Int, text: String): Boolean =
-        CloudBrowserApi.evaluatedString(cdp?.call("Runtime.evaluate", evalParams(WebScripts.type(id, text))) ?: JSONObject())
+    override suspend fun type(ref: String, text: String): Boolean =
+        CloudBrowserApi.evaluatedString(cdp?.call("Runtime.evaluate", evalParams(WebScripts.type(ref, text))) ?: JSONObject())
             ?.contains("ok") == true
 
     override suspend fun scroll(dy: Int) {
