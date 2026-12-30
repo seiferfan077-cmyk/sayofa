@@ -193,6 +193,29 @@ class Screen(private val svc: AgentService) {
     }.getOrDefault(-1)
 
     /** Reads the semantic element table fast (~20-60 ms), reusing a hot cache when unchanged (Actions #21/#22). */
+    /**
+     * True when the screen is a playing video: a video surface, player controls or a reels/shorts feed, with
+     * sound coming out of the phone. The answer comes from the screen, never from a list of app names.
+     */
+    fun videoNow(): Boolean {
+        val obs = runCatching { tree() }.getOrNull() ?: return false
+        var biggest = 0f
+        for (e in obs.elements) {
+            val cls = e.node.className?.toString()?.lowercase() ?: continue
+            if ("surfaceview" in cls || "textureview" in cls || "videoview" in cls || "player" in cls) {
+                val area = e.bounds.width().toFloat() * e.bounds.height().toFloat()
+                val ratio = area / (obs.width.toFloat() * obs.height.toFloat()).coerceAtLeast(1f)
+                if (ratio > biggest) biggest = ratio
+            }
+        }
+        val classes = obs.elements.mapNotNull { it.node.className?.toString() }
+        val labels = obs.elements.take(80).map { it.viewId + " " + it.label }
+        val sound = runCatching {
+            (svc.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager).isMusicActive
+        }.getOrDefault(false)
+        return VideoContext.isVideo(VideoContext.signalsOf(obs.pkg, classes, labels, sound, biggest))
+    }
+
     fun tree(forceFresh: Boolean = false): Observation {
         val now = SystemClock.uptimeMillis()
         if (!forceFresh) {

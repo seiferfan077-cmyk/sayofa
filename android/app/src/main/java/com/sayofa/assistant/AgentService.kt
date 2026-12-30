@@ -472,6 +472,39 @@ class AgentService : AccessibilityService(), Voice.Listener {
         wakeLock = null
     }
 
+    /** True while a video is playing and Sayofa is deliberately not listening. */
+    @Volatile
+    private var videoQuiet = false
+    private var videoWatch: kotlinx.coroutines.Job? = null
+
+    fun videoQuietNow(): Boolean = videoQuiet
+
+    /** Watches the screen while a session runs: a playing video silences Sayofa, and it comes back after. */
+    private fun watchVideoContext() {
+        if (videoWatch?.isActive == true) return
+        videoWatch = scope.launch {
+            while (sessionOn) {
+                delay(1_500)
+                val playing = runCatching { screen.videoNow() }.getOrDefault(false)
+                if (playing == videoQuiet) continue
+                videoQuiet = playing
+                if (playing) {
+                    if (voice.listening) voice.stop()
+                    if (wake.active) wake.stop()
+                    if (agent.liveClient?.micStreaming == true) agent.liveClient?.setMicActive(false)
+                    overlay.state(AgentState.IDLE)
+                    overlay.agentText(getString(R.string.video_quiet_note), 4_000)
+                    L.i(TAG, "video context: listening paused")
+                } else {
+                    agent.liveClient?.setMicActive(true)
+                    if (prefs.micMode == "wake") armWakeIfEnabled()
+                    else if (prefs.micMode == "live" && sessionOn) voice.start(oneShot = false)
+                    L.i(TAG, "video context ended: listening back")
+                }
+            }
+        }
+    }
+
     fun armWakeIfEnabled() {
         if (!sessionOn || prefs.micMode != "wake" || agent.busy || agent.waiting || memory.isRecording || voice.listening) return
         if (agent.liveClient?.micStreaming == true) return
@@ -533,6 +566,9 @@ class AgentService : AccessibilityService(), Voice.Listener {
         if (reason != "service destroyed") prefs.resumeUntil = 0
         if (!sessionOn) return
         sessionOn = false
+        videoQuiet = false
+        videoWatch?.cancel()
+        videoWatch = null
         onStateChanged?.invoke()
         if (screenOffRegistered) {
             runCatching { unregisterReceiver(screenOffReceiver) }

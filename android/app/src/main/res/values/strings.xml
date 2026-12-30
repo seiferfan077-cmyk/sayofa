@@ -510,4 +510,5 @@
     <string name="session_end_control_revoked">Session ended: the phone turned Sayofa Controls off.</string>
     <string name="btn_keep_alive">Stop the phone from closing Sayofa</string>
     <string name="btn_autostart">Allow autostart</string>
+    <string name="video_quiet_note">A video is playing, so I\'m quiet until it ends.</string>
 </resources>

@@ -194,6 +194,8 @@ class Agent(private val svc: AgentService) {
     fun onSpeech(raw: String, final: Boolean, nearField: Boolean) {
         val text = raw.trim()
         if (text.isEmpty()) return
+        // A video talking is not the user talking: nothing it says starts a task.
+        if (svc.videoQuietNow()) return
         if (Words.isStop(text)) {
             if (busy || reply != null) stopTask(spoken = true)
             return
