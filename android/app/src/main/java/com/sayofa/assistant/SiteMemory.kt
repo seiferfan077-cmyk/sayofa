@@ -14,17 +14,7 @@ import java.io.File
 class SiteMemory(private val file: File) {
 
     /** The host of a URL, without "www.", or an empty string when the URL is not a web address. */
-    fun hostOf(url: String): String {
-        val cleaned = url.trim()
-        if (cleaned.isEmpty()) return ""
-        val afterScheme = cleaned.substringAfter("://", cleaned)
-        val host = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
-            .substringBefore(':').lowercase()
-        val cleanedHost = host.removePrefix("www.")
-        // A host has a dot and no spaces; anything else is not a site and must not become a memory key.
-        if (cleanedHost.isEmpty() || ' ' in cleanedHost || '.' !in cleanedHost) return ""
-        return cleanedHost
-    }
+    fun hostOf(url: String): String = hostOfUrl(url)
 
     /**
      * The site a host belongs to: "m.amazon.eg" and "www.amazon.eg" are the same shop.
@@ -112,6 +102,19 @@ class SiteMemory(private val file: File) {
 
     companion object {
         const val MAX = 80
+
+        /** The same rule without a memory behind it, for the places that only need to name the site. */
+        fun hostOfUrl(url: String): String {
+            val cleaned = url.trim()
+            if (cleaned.isEmpty()) return ""
+            val afterScheme = cleaned.substringAfter("://", cleaned)
+            val host = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+                .substringBefore(':').lowercase()
+            val cleanedHost = host.removePrefix("www.")
+            // A host has a dot and no spaces; anything else is not a site and must not become a memory key.
+            if (cleanedHost.isEmpty() || ' ' in cleanedHost || '.' !in cleanedHost) return ""
+            return cleanedHost
+        }
 
         /** Notes kept per site, newest last. */
         const val PER_HOST = 8

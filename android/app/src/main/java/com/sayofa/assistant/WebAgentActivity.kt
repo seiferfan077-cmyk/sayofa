@@ -21,10 +21,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,12 +54,6 @@ class WebAgentActivity : Activity() {
     private var sessionStartedAt = 0L
     /** What this site taught earlier tasks, read once at the start of the task. */
     private var siteMemory = ""
-    /** The pages this task actually read, so the reading helpers see the same evidence the agent saw. */
-    private val pagesSeen = ArrayList<SubPage>()
-    /** What the reading helpers could not confirm: it goes into the next prompt, so the task looks again. */
-    private var reviewNote = ""
-    /** The helpers run once per task, never in a loop. */
-    private var reviewed = false
     private lateinit var controlButton: TextView
     private lateinit var liveButton: TextView
     /** The browser this task runs on: the phone's WebView, or a real Chromium on a server. */
@@ -361,219 +351,51 @@ class WebAgentActivity : Activity() {
         val arabic = prefs.languageMode != "en"
         // The phone's own memory (what the user told us) plus what this site did before: the agent starts informed.
         val system = WebPrompt.system(arabic) + "\n\n" + MemoryBrief.forPrompt()
-        // A new task starts with its own evidence: nothing carried over from the task before it.
-        pagesSeen.clear()
-        reviewNote = ""
-        reviewed = false
-        var note = ""
-        var emptyTurns = 0
-        var turn = 0
-        try {
-            while (running && turn < MAX_TURNS) {
-                turn++
-                // A paid session has a ceiling of its own: it is closed before the provider's timeout, not after.
-                if (session?.kind == "cloud" && System.currentTimeMillis() - sessionStartedAt > CLOUD_SESSION_MS) {
-                    stopEverything(getString(R.string.web_cloud_time))
-                    return
-                }
-                while (running && userHasControl) {
-                    kotlinx.coroutines.delay(400)
-                }
-                val browser = session ?: run { stopEverything(getString(R.string.web_cloud_failed)); return }
-                if (turn == 1) {
-                    say(getString(R.string.web_opening))
-                    browser.open(firstUrl(task))
-                }
-                browser.settle()
-                var page = browser.snapshot()
-                if (page.elements.isEmpty() && page.text.isBlank() && page.url.isNotBlank()) {
-                    // A page that renders late looks empty for a moment: wait once more before calling it empty.
-                    kotlinx.coroutines.delay(1500)
-                    page = browser.snapshot()
-                }
-                if (page.elements.isEmpty() && page.text.isBlank() && page.url.isBlank()) {
-                    stopEverything(getString(R.string.web_no_page))
-                    return
-                }
-                if (turn == 1) {
-                    val site = runCatching { SiteMemory.of(this@WebAgentActivity).forPrompt(page.url) }.getOrDefault("")
-                    if (site.isNotEmpty()) say(getString(R.string.web_site_memory, SiteMemory.of(this@WebAgentActivity).hostOf(page.url)))
-                    siteMemory = site
-                }
-                say(getString(R.string.web_reading, page.title.ifEmpty { page.url }))
-                rememberPage(page)
-                val out = StringBuilder()
-                val base = if (siteMemory.isEmpty()) WebPrompt.turn(task, page, note, turn)
-                    else siteMemory + "\n\n" + WebPrompt.turn(task, page, note, turn)
-                val prompt = if (reviewNote.isEmpty()) base else reviewNote + "\n\n" + base
-                withContext(Dispatchers.IO) {
-                    planner.stream(Turn(task, system, prompt, null, thinking = false)) { chunk ->
-                        out.append(chunk)
-                    }
-                }
-                var acted = false
-                var finished = false
-                var failures = 0
-                for (line in out.toString().lines()) {
-                    if (!running) break
-                    val step = WebSteps.parse(line) ?: continue
-                    acted = true
-                    recordId?.let { id -> runCatching { TaskStore.of(this@WebAgentActivity).step(id, line.trim().take(120)) } }
-                    when (step) {
-                        is WebStep.Done -> {
-                            say(step.message)
-                            runCatching {
-                                SiteMemory.of(this@WebAgentActivity).remember(
-                                    page.url,
-                                    "task done in $turn turns: ${task.take(70)}",
-                                )
-                            }
-                            // A second pair of eyes, in parallel, before calling it finished: three readers over the
-                            // same pages, and a reader that could not confirm something sends the task back for one
-                            // more look instead of a finish that guessed.
-                            var sentBack = false
-                            if (!reviewed && SubAgents.worthReviewing(task, pagesSeen)) {
-                                reviewed = true
-                                val reports = reviewInParallel(planner, task, arabic, system)
-                                val merged = SubAgents.merge(reports, arabic)
-                                if (merged.isNotEmpty()) {
-                                    log(merged)
-                                    say(SubAgents.line(reports, arabic))
-                                    if (SubAgents.needsAnotherLook(reports)) {
-                                        reviewNote = merged
-                                        sentBack = true
-                                    }
-                                }
-                            }
-                            if (!sentBack) {
-                                recordId?.let { id -> runCatching { TaskStore.of(this@WebAgentActivity).finish(id, TaskRecord.DONE, step.message) } }
-                                finished = true
-                            } else {
-                                emptyTurns = 0
-                            }
-                        }
-                        is WebStep.Stop -> {
-                            say(getString(R.string.web_stopped_reason, step.reason))
-                            runCatching {
-                                SiteMemory.of(this@WebAgentActivity).remember(
-                                    page.url,
-                                    "stopped: ${step.reason.take(80)} (after $turn turns)",
-                                )
-                            }
-                            finished = true
-                        }
-                        is WebStep.Open -> { note = "open ${step.url}"; browser.open(step.url); browser.settle() }
-                        is WebStep.Tap -> {
-                            note = "tap #${step.ref}"
-                            if (!browser.click(step.ref)) { note = failedStep(step, ++failures, browser, arabic) }
-                            browser.settle(3000)
-                        }
-                        is WebStep.TypeInto -> {
-                            note = "type #${step.ref}"
-                            if (!browser.type(step.ref, step.text)) { note = failedStep(step, ++failures, browser, arabic) }
-                            browser.settle(2000)
-                        }
-                        is WebStep.ScrollBy -> { note = if (step.dy > 0) "scroll down" else "scroll up"; browser.scroll(step.dy); browser.settle(2000) }
-                        WebStep.Enter -> { note = "enter"; browser.enter(); browser.settle(4000) }
-                        WebStep.Back -> { note = "back"; browser.back(); browser.settle(3000) }
-                        is WebStep.Wait -> { note = "wait ${step.ms}"; kotlinx.coroutines.delay(step.ms.toLong()) }
-                    }
-                    if (finished) break
-                }
-                if (finished) { stopEverything(statusView.text.toString()); return }
-                // Proof, not assumption: the page is read again and the change is written into the next prompt.
-                val after = browser.snapshot()
-                rememberPage(after)
-                note = WebStability.note(page, after)
-                if (!acted) {
-                    emptyTurns++
-                    if (emptyTurns >= 2) {
-                        stopEverything(getString(R.string.web_no_step))
-                        return
-                    }
-                } else {
-                    emptyTurns = 0
-                }
-            }
-            stopEverything(getString(R.string.web_max_turns))
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            say(getString(R.string.web_failed, e.message ?: e.javaClass.simpleName))
-            stopEverything(statusView.text.toString())
-        } finally {
-            running = false
-            runButton.text = getString(R.string.web_start)
+        val browser = session ?: run {
+            stopEverything(getString(R.string.web_cloud_failed))
+            return
         }
+        val runner = WebRunner(
+            planner = planner,
+            system = system,
+            arabic = arabic,
+            words = ScreenWords(),
+            say = { say(it) },
+            log = { log(it) },
+            onStep = { line -> recordId?.let { id -> runCatching { TaskStore.of(this@WebAgentActivity).step(id, line) } } },
+            siteMemoryFor = { url -> runCatching { SiteMemory.of(this@WebAgentActivity).forPrompt(url) }.getOrDefault("") },
+            rememberSite = { url, note -> runCatching { SiteMemory.of(this@WebAgentActivity).remember(url, note) } },
+            isCancelled = { !running },
+            pause = { while (running && userHasControl) kotlinx.coroutines.delay(400) },
+            startedAt = sessionStartedAt,
+            maxTurns = MAX_TURNS,
+            cloudCeilingMs = CLOUD_SESSION_MS,
+            reviewTimeoutMs = SUB_AGENT_MS,
+        )
+        val outcome = runner.run(task, browser, firstUrl(task))
+        recordId?.let { id ->
+            runCatching {
+                if (outcome.done) TaskStore.of(this@WebAgentActivity).finish(id, TaskRecord.DONE, outcome.message)
+                else TaskStore.of(this@WebAgentActivity).finish(id, TaskRecord.STOPPED, outcome.line)
+            }
+        }
+        stopEverything(outcome.line)
     }
 
-    /**
-     * A failed step is not the end: the agent tries a different step, says why, and stops with a reason when there is
-     * nothing left that makes sense.
-     */
-    private suspend fun failedStep(step: WebStep, attempt: Int, browser: BrowserSession, arabic: Boolean): String {
-        val page = browser.snapshot()
-        val next = Recovery.next(step, attempt, page)
-        if (next == null) {
-            val reason = Recovery.giveUp(arabic, step.toString())
-            say(reason)
-            return reason
-        }
-        say(Recovery.note(arabic, next.note))
-        next.step?.let { alt ->
-            when (alt) {
-                is WebStep.ScrollBy -> browser.scroll(alt.dy)
-                is WebStep.Open -> { browser.open(alt.url); browser.settle() }
-                WebStep.Enter -> browser.enter()
-                else -> {}
-            }
-            browser.settle(2000)
-        }
-        return Recovery.note(arabic, next.note)
-    }
-
-    /** Keeps the pages this task read, for the reading helpers: what the page said, never what was typed into it. */
-    private fun rememberPage(page: WebPage) {
-        if (page.url.isBlank() || page.text.trim().length <= 40) return
-        if (pagesSeen.any { it.url == page.url }) return
-        pagesSeen += SubPage(page.url, page.title, page.text)
-        while (pagesSeen.size > MAX_PAGES) pagesSeen.removeAt(0)
-    }
-
-    /**
-     * Three readers at once over the same pages, each with its own question. One that does not answer in time is
-     * reported as silent, not as agreement, and a failure here never fails the task the user asked for.
-     */
-    private suspend fun reviewInParallel(
-        planner: Planner,
-        task: String,
-        arabic: Boolean,
-        system: String,
-    ): List<SubReport> {
-        val briefs = runCatching { SubAgents.briefs(task, pagesSeen, arabic) }.getOrDefault(emptyList())
-        if (briefs.isEmpty()) return emptyList()
-        say(getString(R.string.web_review_start, briefs.size))
-        val helperSystem = SubAgents.system(arabic)
-        return runCatching {
-            coroutineScope {
-                briefs.map { brief ->
-                    async(Dispatchers.IO) {
-                        val out = StringBuilder()
-                        val answered = withTimeoutOrNull(SUB_AGENT_MS) {
-                            runCatching {
-                                planner.stream(
-                                    Turn(task, helperSystem, brief.question + "\n\n" + brief.evidence, null, thinking = false),
-                                ) { chunk -> out.append(chunk) }
-                            }
-                            true
-                        } ?: false
-                        if (!answered) {
-                            SubReport(brief.id, brief.lens, emptyList(), false, "", answered = false)
-                        } else SubAgents.parse(brief.id, brief.lens, out.toString())
-                    }
-                }.awaitAll()
-            }
-        }.getOrDefault(emptyList())
+    /** The loop's words from the strings, so the same loop speaks the app's language wherever it runs. */
+    private inner class ScreenWords : WebWords {
+        override fun opening() = getString(R.string.web_opening)
+        override fun reading(title: String) = getString(R.string.web_reading, title)
+        override fun siteMemory(host: String) = getString(R.string.web_site_memory, host)
+        override fun noPage() = getString(R.string.web_no_page)
+        override fun cloudTime() = getString(R.string.web_cloud_time)
+        override fun cloudFailed() = getString(R.string.web_cloud_failed)
+        override fun maxTurns() = getString(R.string.web_max_turns)
+        override fun stoppedReason(reason: String) = getString(R.string.web_stopped_reason, reason)
+        override fun noStep() = getString(R.string.web_no_step)
+        override fun failed(message: String) = getString(R.string.web_failed, message)
+        override fun reviewStart(count: Int) = getString(R.string.web_review_start, count)
+        override fun cancelled() = getString(R.string.web_stopped_by_user)
     }
 
     /** The running log only: the helpers' findings are worth keeping in the log without becoming the status line. */
@@ -613,8 +435,6 @@ class WebAgentActivity : Activity() {
 
     companion object {
         const val MAX_TURNS = 14
-        /** Pages kept for the reading helpers. */
-        const val MAX_PAGES = 6
         /** How long one reading helper may take before it is reported as silent. */
         const val SUB_AGENT_MS = 40_000L
         /** How long a paid cloud session may stay open inside one task. */
