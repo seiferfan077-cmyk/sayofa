@@ -106,6 +106,17 @@ class NightQueue(private val file: File) {
         save(items)
     }
 
+    /** The user stopped the run: the task that was running is closed with the truth, not left looking alive. */
+    fun stopRunning(result: String, now: Long = System.currentTimeMillis()): Boolean {
+        val items = all().toMutableList()
+        val item = items.firstOrNull { it.state == NightItem.RUNNING } ?: return false
+        item.state = NightItem.STOPPED
+        item.endedAt = now
+        item.result = result.replace('\n', ' ').trim().take(300)
+        save(items)
+        return true
+    }
+
     fun remove(id: String) {
         save(all().filterNot { it.id == id })
     }

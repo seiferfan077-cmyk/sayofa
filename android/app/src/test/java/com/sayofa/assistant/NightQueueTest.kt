@@ -1,6 +1,7 @@
 package com.sayofa.assistant
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -119,5 +120,28 @@ class NightQueueTest {
         assertTrue(back.goal.contains("افتح"))
         assertTrue(!back.goal.contains('\n'))
         assertEquals(1, q.all().size)
+    }
+
+    @Test fun aRunTheUserStoppedIsClosedWithTheTruth() {
+        val q = queue()
+        q.add("مهمة", now = 1000L)
+        q.startNext(now = 2000L)
+        assertTrue(q.stopRunning("إنت وقّفتها", now = 3000L))
+        val item = q.all().first()
+        assertEquals(NightItem.STOPPED, item.state)
+        assertEquals("إنت وقّفتها", item.result)
+        assertEquals(3000L, item.endedAt)
+        // Nothing was running, so a second stop changes nothing.
+        assertFalse(q.stopRunning("تاني", now = 4000L))
+    }
+
+    @Test fun aStoppedRunIsNotStartedAgainByItself() {
+        val q = queue()
+        q.add("مهمة", now = 1000L)
+        q.startNext(now = 2000L)
+        q.stopRunning("إنت وقّفتها", now = 3000L)
+        assertFalse(
+            NightPlan.shouldRun(q.all(), "key", armed = false, now = 4000L, ceilingMs = 12 * 60_000L, graceMs = 5 * 60_000L),
+        )
     }
 }

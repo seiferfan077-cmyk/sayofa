@@ -69,6 +69,12 @@ class NightService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIF_ID, notification(getString(R.string.night_starting), ""))
         if (intent?.action == ACTION_STOP) {
+            // Stopping is the user's call: the task that was running is written down as stopped, and the night is
+            // no longer armed, so it does not quietly start again later.
+            val closed = NightQueue.of(this).stopRunning(getString(R.string.night_stopped_by_user))
+            Prefs(this).nightArmed = false
+            NightKick.schedule(this, hasWork = false)
+            if (closed) notify(getString(R.string.night_stopped), getString(R.string.night_stopped_by_user))
             stopSelf()
             return START_NOT_STICKY
         }
@@ -151,7 +157,15 @@ class NightService : Service() {
                 queue.finish(item.id, state, line)
                 recordId?.let { id ->
                     runCatching {
-                        store.finish(id, if (state == NightItem.DONE) TaskRecord.DONE else TaskRecord.STOPPED, line)
+                        store.finish(
+                            id,
+                            when (state) {
+                                NightItem.DONE -> TaskRecord.DONE
+                                NightItem.FAILED -> TaskRecord.FAILED
+                                else -> TaskRecord.STOPPED
+                            },
+                            line,
+                        )
                     }
                 }
             }
@@ -227,7 +241,10 @@ class NightService : Service() {
         }
 
         fun stop(ctx: Context) {
-            runCatching { ctx.stopService(Intent(ctx, NightService::class.java)) }
+            // The stop travels as an intent so the service can close the running task honestly before it goes.
+            val intent = Intent(ctx, NightService::class.java).setAction(ACTION_STOP)
+            val sent = runCatching { ctx.startService(intent) }.isSuccess
+            if (!sent) runCatching { ctx.stopService(Intent(ctx, NightService::class.java)) }
         }
     }
 }
