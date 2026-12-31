@@ -544,6 +544,7 @@
     <string name="night_empty">مفيش حاجة مستنية لليلة.</string>
     <string name="night_clear_finished">امسح اللي خلص</string>
     <string name="night_queued">اتضافت لليلة.</string>
+    <string name="night_resume">فاضل من الليلة اللي فاتت: %1$d. بيكمّل أول ما التليفون يفضى.</string>
     <string name="night_started">بدأ. هيكمّل والشاشة مقفولة.</string>
     <string name="night_running">بالليل: %1$s</string>
     <string name="night_starting">مهام الليل بتبدأ…</string>

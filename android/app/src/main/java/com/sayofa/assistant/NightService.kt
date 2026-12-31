@@ -74,6 +74,7 @@ class NightService : Service() {
         }
         if (!working) {
             working = true
+            Prefs(this).nightArmed = true
             scope.launch { work() }
         }
         return START_STICKY
@@ -110,6 +111,7 @@ class NightService : Service() {
         try {
             while (true) {
                 val item = queue.startNext() ?: break
+                NightKick.schedule(this, hasWork = true)
                 lock?.acquire(ITEM_CEILING_MS)
                 notify(getString(R.string.night_running, item.goal.take(60)), queue.report(arabic, startedAt, lines = 1))
                 val recordId = runCatching { store.begin(item.goal, "web-cloud").id }.getOrNull()
@@ -151,6 +153,11 @@ class NightService : Service() {
             }
             val report = queue.report(arabic, since = startedAt)
             if (report.isNotEmpty()) notify(getString(R.string.night_report_title), report)
+            // Nothing left to run: the timer goes away and the night is no longer armed.
+            if (queue.pending().isEmpty()) {
+                Prefs(this).nightArmed = false
+                NightKick.schedule(this, hasWork = false)
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -232,6 +239,8 @@ class NightBoot : BroadcastReceiver() {
         val queue = NightQueue.of(context)
         if (queue.pending().isEmpty()) return
         if (Prefs(context).cloudBrowserKey.isNullOrBlank()) return
-        NightService.start(context)
+        // Android 15 refuses a data-sync service started from boot, so this is an attempt, not a promise: the
+        // queue stays on the phone and the app-open path picks it up either way.
+        runCatching { NightKick.kick(context) }
     }
 }

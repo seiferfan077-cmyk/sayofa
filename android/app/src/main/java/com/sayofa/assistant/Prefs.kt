@@ -165,6 +165,9 @@ class Prefs(context: Context) {
     var finishedPractice: Boolean get() = bool("finished_practice", false); set(v) = put("finished_practice", v)
     var screenshotConsent: Boolean get() = bool("screenshot_consent", false); set(v) = put("screenshot_consent", v)
 
+    /** The user asked for a night run and it has not finished: what lets the queue pick itself back up. */
+    var nightArmed: Boolean get() = bool("night_armed", false); set(v) = put("night_armed", v)
+
     /** True once the accessibility service was seen switched on, so a later disappearance is a system drop. */
     var accessSeenOn: Boolean get() = bool("access_seen_on", false); set(v) = put("access_seen_on", v)
     var dismissedShortcutTip: Boolean get() = bool("dismissed_shortcut_tip", false); set(v) = put("dismissed_shortcut_tip", v)

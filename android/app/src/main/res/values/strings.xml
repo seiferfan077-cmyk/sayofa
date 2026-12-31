@@ -586,6 +586,7 @@
     <string name="night_empty">Nothing waiting for tonight.</string>
     <string name="night_clear_finished">Clear finished</string>
     <string name="night_queued">Added to tonight.</string>
+    <string name="night_resume">Still waiting from the last night: %1$d. It picks up again when the phone is free.</string>
     <string name="night_started">Started. It keeps going while the screen is off.</string>
     <string name="night_running">Night: %1$s</string>
     <string name="night_starting">Night tasks starting…</string>

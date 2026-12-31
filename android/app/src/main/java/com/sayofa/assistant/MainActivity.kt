@@ -875,6 +875,8 @@ class MainActivity : Activity() {
         // A task typed in the chat can reach the session only after the sharing permission is granted here.
         AgentService.instance?.let { svc -> if (svc.sessionOn) deliverPending(svc) }
         memory.load()
+        // A night run the system interrupted is picked up here, the one path Android cannot refuse.
+        runCatching { NightKick.kick(this) }
         continueRestriction()
         refresh()
         checkForUpdate()
@@ -2315,6 +2317,8 @@ class MainActivity : Activity() {
         }
         val queue = NightQueue.of(this)
         val items = runCatching { queue.all() }.getOrDefault(emptyList())
+        val waiting = items.count { it.state == NightItem.QUEUED }
+        if (prefs.nightArmed && waiting > 0) nightContainer.addView(mutedText(getString(R.string.night_resume, waiting)), lp(bottom = 6))
         val input = cleanInput(getString(R.string.night_hint), "")
         val add = TextView(this).apply {
             text = getString(R.string.night_add)

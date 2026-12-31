@@ -179,3 +179,29 @@ class NightQueue(private val file: File) {
         fun of(ctx: android.content.Context): NightQueue = NightQueue(File(ctx.filesDir, "night.log"))
     }
 }
+
+/**
+ * The decisions the resume path makes, with no Android in them: is a "running" task really running, and should the
+ * night pick itself back up. Both are the kind of judgement that goes wrong quietly, so they are testable.
+ */
+object NightPlan {
+
+    /** A task that still says it is running long after any task could be is a leftover, not work. */
+    fun staleRunning(items: List<NightItem>, now: Long, ceilingMs: Long, graceMs: Long): NightItem? =
+        items.firstOrNull { it.state == NightItem.RUNNING && now - it.startedAt > ceilingMs + graceMs }
+
+    /**
+     * Whether to pick the night back up: there is work waiting, there is a browser to run it on, and the user asked
+     * for a night run that has not finished. A queue the user never started is not a queue we run on our own.
+     */
+    fun shouldRun(items: List<NightItem>, key: String?, armed: Boolean, now: Long, ceilingMs: Long, graceMs: Long): Boolean {
+        if (key.isNullOrBlank()) return false
+        if (items.none { it.state == NightItem.QUEUED }) return false
+        val running = items.firstOrNull { it.state == NightItem.RUNNING }
+        return when {
+            running == null -> armed
+            now - running.startedAt > ceilingMs + graceMs -> true
+            else -> false
+        }
+    }
+}

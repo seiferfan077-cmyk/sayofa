@@ -78,6 +78,7 @@
 
         <!-- Foreground Mic & Optional 30 FPS MediaProjection Service -->
         <service android:name=".NightService" android:exported="false" android:foregroundServiceType="dataSync"/>
+        <receiver android:name=".NightAlarm" android:exported="false"/>
         <receiver android:name=".NightBoot" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
