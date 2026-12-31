@@ -558,4 +558,10 @@
     <string name="web_cloud_failed">The cloud browser did not open (key or credit). Running on the phone instead.</string>
     <string name="task_unfinished_fmt">A task from before never finished: %1$s. Tell me to continue it if you still want it.</string>
     <string name="web_handoff">This one is online, so I opened it in web tasks where you can watch.</string>
+    <string name="web_upload_needs_you">This page wants a file from you: pick it yourself, I cannot choose files.</string>
+    <string name="web_downloading">Downloading %1$s…</string>
+    <string name="web_downloaded">Saved: %1$s</string>
+    <string name="web_download_failed">The download of %1$s did not finish.</string>
+    <string name="web_recent_tasks">Recent tasks</string>
+    <string name="web_no_tasks_yet">No web tasks yet.</string>
 </resources>

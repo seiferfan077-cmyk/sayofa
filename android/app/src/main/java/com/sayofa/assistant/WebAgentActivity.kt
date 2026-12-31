@@ -10,6 +10,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.net.Uri
+import android.os.Environment
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -19,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -41,6 +44,7 @@ class WebAgentActivity : Activity() {
     private lateinit var runButton: Button
     private lateinit var statusView: TextView
     private lateinit var logView: TextView
+    private lateinit var tasksView: TextView
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var running = false
@@ -127,7 +131,32 @@ class WebAgentActivity : Activity() {
                     pageLoading = false
                 }
             }
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(
+                    view: WebView?,
+                    filePathCallback: android.webkit.ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?,
+                ): Boolean {
+                    // A file picker needs the user's hand: cancel it and say so instead of hanging the page.
+                    filePathCallback?.onReceiveValue(null)
+                    say(getString(R.string.web_upload_needs_you))
+                    return false
+                }
+            }
+            setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+                val name = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
+                val target = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir, name)
+                // The page asked for a download: fetch it here so the agent can hand the user a real file path.
+                say(getString(R.string.web_downloading, name))
+                scope.launch(Dispatchers.IO) {
+                    runCatching {
+                        java.net.URL(url).openStream().use { input ->
+                            target.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        withContext(Dispatchers.Main) { say(getString(R.string.web_downloaded, target.absolutePath)) }
+                    }.onFailure { withContext(Dispatchers.Main) { say(getString(R.string.web_download_failed, name)) } }
+                }
+            }
         }
         root.addView(webView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
@@ -142,12 +171,46 @@ class WebAgentActivity : Activity() {
         logScroll.addView(logView)
         root.addView(logScroll)
 
+        root.addView(TextView(this).apply {
+            text = getString(R.string.web_recent_tasks)
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(ink)
+            setPadding(dp(18f), dp(6f), dp(18f), dp(2f))
+        })
+        tasksView = TextView(this).apply {
+            textSize = 11.5f
+            setTextColor(muted)
+            setPadding(dp(18f), 0, dp(18f), dp(14f))
+        }
+        root.addView(tasksView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(72f)))
+
         setContentView(root)
+        showRecentTasks()
 
         // The orchestrator hands a web task straight to this screen: fill it and start, the user still watches.
         intent?.getStringExtra(EXTRA_TASK)?.takeIf { it.isNotBlank() }?.let { handed ->
             taskInput.setText(handed)
             runCatching { start() }
+        }
+    }
+
+    /** What ran before, so the screen is not a blank box between tasks. */
+    private fun showRecentTasks() {
+        val recent = runCatching { TaskStore.of(this).recent(4) }.getOrDefault(emptyList())
+        if (recent.isEmpty()) {
+            tasksView.text = getString(R.string.web_no_tasks_yet)
+            return
+        }
+        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+        tasksView.text = recent.joinToString("\n") { r ->
+            val when_ = fmt.format(java.util.Date(r.updatedAt))
+            val status = when (r.status) {
+                TaskRecord.DONE -> "✓"
+                TaskRecord.RUNNING -> "…"
+                else -> "✕"
+            }
+            "$status $when_  ${r.goal.take(48)}"
         }
     }
 
@@ -256,7 +319,12 @@ class WebAgentActivity : Activity() {
                     browser.open(firstUrl(task))
                 }
                 browser.settle()
-                val page = browser.snapshot()
+                var page = browser.snapshot()
+                if (page.elements.isEmpty() && page.text.isBlank() && page.url.isNotBlank()) {
+                    // A page that renders late looks empty for a moment: wait once more before calling it empty.
+                    kotlinx.coroutines.delay(1500)
+                    page = browser.snapshot()
+                }
                 if (page.elements.isEmpty() && page.text.isBlank() && page.url.isBlank()) {
                     stopEverything(getString(R.string.web_no_page))
                     return
@@ -367,6 +435,15 @@ class WebAgentActivity : Activity() {
     /** Waits for the page to settle, but never forever: a page that never finishes must not freeze the agent. */
 
     override fun onDestroy() {
+        // A cloud session that outlives the screen keeps costing the user's key: close it on a plain thread,
+        // because the coroutine scope is gone by the time this runs.
+        val open = session
+        session = null
+        if (open != null) {
+            Thread {
+                runCatching { kotlinx.coroutines.runBlocking { open.close() } }
+            }.start()
+        }
         scope.cancel()
         runCatching { webView.stopLoading(); webView.destroy() }
         super.onDestroy()
