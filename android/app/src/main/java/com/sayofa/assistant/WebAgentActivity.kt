@@ -52,6 +52,8 @@ class WebAgentActivity : Activity() {
     /** While true the agent stops touching the page: the user has the browser. */
     private var userHasControl = false
     private var sessionStartedAt = 0L
+    /** What this site taught earlier tasks, read once at the start of the task. */
+    private var siteMemory = ""
     private lateinit var controlButton: TextView
     private lateinit var liveButton: TextView
     /** The browser this task runs on: the phone's WebView, or a real Chromium on a server. */
@@ -347,7 +349,8 @@ class WebAgentActivity : Activity() {
     private suspend fun runTask(task: String, planner: Planner, recordId: String? = null) {
         val prefs = Prefs(this)
         val arabic = prefs.languageMode != "en"
-        val system = WebPrompt.system(arabic)
+        // The phone's own memory (what the user told us) plus what this site did before: the agent starts informed.
+        val system = WebPrompt.system(arabic) + "\n\n" + MemoryBrief.forPrompt()
         var note = ""
         var emptyTurns = 0
         var turn = 0
@@ -378,10 +381,17 @@ class WebAgentActivity : Activity() {
                     stopEverything(getString(R.string.web_no_page))
                     return
                 }
+                if (turn == 1) {
+                    val site = runCatching { SiteMemory.of(this@WebAgentActivity).forPrompt(page.url) }.getOrDefault("")
+                    if (site.isNotEmpty()) say(getString(R.string.web_site_memory, SiteMemory.of(this@WebAgentActivity).hostOf(page.url)))
+                    siteMemory = site
+                }
                 say(getString(R.string.web_reading, page.title.ifEmpty { page.url }))
                 val out = StringBuilder()
+                val prompt = if (siteMemory.isEmpty()) WebPrompt.turn(task, page, note, turn)
+                    else siteMemory + "\n\n" + WebPrompt.turn(task, page, note, turn)
                 withContext(Dispatchers.IO) {
-                    planner.stream(Turn(task, system, WebPrompt.turn(task, page, note, turn), null, thinking = false)) { chunk ->
+                    planner.stream(Turn(task, system, prompt, null, thinking = false)) { chunk ->
                         out.append(chunk)
                     }
                 }
@@ -396,10 +406,25 @@ class WebAgentActivity : Activity() {
                     when (step) {
                         is WebStep.Done -> {
                             say(step.message)
+                            runCatching {
+                                SiteMemory.of(this@WebAgentActivity).remember(
+                                    page.url,
+                                    "task done in $turn turns: ${task.take(70)}",
+                                )
+                            }
                             recordId?.let { id -> runCatching { TaskStore.of(this@WebAgentActivity).finish(id, TaskRecord.DONE, step.message) } }
                             finished = true
                         }
-                        is WebStep.Stop -> { say(getString(R.string.web_stopped_reason, step.reason)); finished = true }
+                        is WebStep.Stop -> {
+                            say(getString(R.string.web_stopped_reason, step.reason))
+                            runCatching {
+                                SiteMemory.of(this@WebAgentActivity).remember(
+                                    page.url,
+                                    "stopped: ${step.reason.take(80)} (after $turn turns)",
+                                )
+                            }
+                            finished = true
+                        }
                         is WebStep.Open -> { note = "open ${step.url}"; browser.open(step.url); browser.settle() }
                         is WebStep.Tap -> {
                             note = "tap #${step.ref}"
