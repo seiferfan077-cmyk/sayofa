@@ -1,6 +1,7 @@
 package com.sayofa.assistant
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -35,5 +36,21 @@ class CloudBrowserApiTest {
         assertEquals(CloudBrowserProvider.HYPERBROWSER, CloudBrowserProvider.of(null))
         assertEquals(CloudBrowserProvider.HYPERBROWSER, CloudBrowserProvider.of(""))
         assertEquals(CloudBrowserProvider.HYPERBROWSER, CloudBrowserProvider.of("something-else"))
+    }
+
+    @Test fun aRefusalSaysWhatTheUserCanActOn() {
+        // A refused key is the user's to fix; a provider outage is not. The words must not blur them.
+        assertTrue(CloudBrowserApi.failureText(401, arabic = true).contains("رفض المفتاح"))
+        assertTrue(CloudBrowserApi.failureText(403, arabic = false).contains("rejected the key"))
+        assertTrue(CloudBrowserApi.failureText(402, arabic = true).contains("رافض الشغل"))
+        assertTrue(CloudBrowserApi.failureText(429, arabic = false).contains("refusing work"))
+        assertTrue(CloudBrowserApi.failureText(503, arabic = true).contains("مشكلة"))
+        assertTrue(CloudBrowserApi.failureText(0, arabic = false).contains("no connection"))
+        assertTrue(CloudBrowserApi.failureText(418, arabic = true).contains("418"))
+        // Every code produces something, never an empty line where a reason should be.
+        listOf(0, 400, 401, 402, 403, 429, 500, 503, 999).forEach {
+            assertTrue(CloudBrowserApi.failureText(it, arabic = true).isNotBlank())
+            assertTrue(CloudBrowserApi.failureText(it, arabic = false).isNotBlank())
+        }
     }
 }

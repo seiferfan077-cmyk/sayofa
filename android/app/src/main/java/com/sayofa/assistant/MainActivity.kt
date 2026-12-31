@@ -2318,7 +2318,11 @@ class MainActivity : Activity() {
         val queue = NightQueue.of(this)
         val items = runCatching { queue.all() }.getOrDefault(emptyList())
         val waiting = items.count { it.state == NightItem.QUEUED }
-        if (prefs.nightArmed && waiting > 0) nightContainer.addView(mutedText(getString(R.string.night_resume, waiting)), lp(bottom = 6))
+        val runningItem = items.firstOrNull { it.state == NightItem.RUNNING }
+        if (runningItem != null) nightContainer.addView(mutedText(getString(R.string.night_now, runningItem.goal.take(50))), lp(bottom = 4))
+        else if (prefs.nightArmed && waiting > 0) nightContainer.addView(mutedText(getString(R.string.night_resume, waiting)), lp(bottom = 4))
+        val report = runCatching { queue.report(Strings.isRtl(prefs.appLanguage), lines = 2) }.getOrDefault("")
+        if (report.isNotEmpty()) nightContainer.addView(mutedText(report), lp(bottom = 6))
         val input = cleanInput(getString(R.string.night_hint), "")
         val add = TextView(this).apply {
             text = getString(R.string.night_add)
@@ -2344,14 +2348,22 @@ class MainActivity : Activity() {
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         actions.addView(TextView(this).apply {
-            text = getString(R.string.night_start)
+            text = if (runningItem != null) getString(R.string.night_stop) else getString(R.string.night_start)
             textSize = 12.5f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(accentBlue)
+            setTextColor(if (runningItem != null) accentRed else accentBlue)
             setPadding(0, dp(6f), dp(14f), dp(6f))
             setOnClickListener {
-                NightService.start(this@MainActivity)
-                Toast.makeText(this@MainActivity, getString(R.string.night_started), Toast.LENGTH_SHORT).show()
+                if (runningItem != null) {
+                    NightService.stop(this@MainActivity)
+                    renderNight()
+                } else if (items.none { it.state == NightItem.QUEUED }) {
+                    // Nothing queued: starting a service to do nothing would be a promise with no work behind it.
+                    Toast.makeText(this@MainActivity, getString(R.string.night_empty), Toast.LENGTH_SHORT).show()
+                } else {
+                    NightService.start(this@MainActivity)
+                    Toast.makeText(this@MainActivity, getString(R.string.night_started), Toast.LENGTH_SHORT).show()
+                }
             }
         })
         actions.addView(TextView(this).apply {

@@ -141,6 +141,10 @@ class NightService : Service() {
                     state = NightItem.FAILED
                     line = e.message ?: e.javaClass.simpleName
                 } finally {
+                    if (state == NightItem.FAILED && line == getString(R.string.night_no_browser)) {
+                        // Say which refusal it was: a rejected key is something the user can fix tonight.
+                        line = CloudBrowserApi.failureText(session.lastError, arabic)
+                    }
                     runCatching { session.close() }
                     if (lock?.isHeld == true) lock.release()
                 }

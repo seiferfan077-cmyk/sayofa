@@ -155,6 +155,18 @@ object CloudBrowserApi {
         CloudBrowserProvider.BROWSERBASE -> json.optString("debuggerFullscreenUrl").takeIf { it.startsWith("http") }
     }
 
+    /**
+     * What to tell the user when a provider refuses. A refused key is not the same as a provider that is down, and
+     * the user can only act on the first one, so the two are kept apart.
+     */
+    fun failureText(code: Int, arabic: Boolean): String = when {
+        code == 401 || code == 403 -> if (arabic) "المزوّد رفض المفتاح ($code)" else "the provider rejected the key ($code)"
+        code == 402 || code == 429 -> if (arabic) "المزوّد رافض الشغل دلوقتي ($code)" else "the provider is refusing work now ($code)"
+        code >= 500 -> if (arabic) "المزوّد عنده مشكلة دلوقتي ($code)" else "the provider is having a problem ($code)"
+        code == 0 -> if (arabic) "مفيش اتصال بالمزوّد" else "no connection to the provider"
+        else -> if (arabic) "المزوّد مش راضي يفتح ($code)" else "the provider would not open a session ($code)"
+    }
+
     /** `Runtime.evaluate` answers with result.result.value; the page script returns a JSON string there. */
     fun evaluatedString(cdpResult: JSONObject): String? =
         cdpResult.optJSONObject("result")?.optJSONObject("result")?.optString("value")
@@ -177,6 +189,10 @@ class CloudBrowserSession(
     private var liveUrl: String? = null
     private var cdp: CdpClient? = null
 
+    /** Why the last connect failed, as an HTTP code: 0 when there was no answer at all. */
+    var lastError: Int = 0
+        private set
+
     override fun liveViewUrl(): String? = liveUrl
 
     /** Opens a session and connects the protocol socket. Returns false when the provider refused. */
@@ -191,6 +207,7 @@ class CloudBrowserSession(
             http.newCall(req).execute().use { res ->
                 val text = res.body?.string().orEmpty()
                 if (!res.isSuccessful) {
+                    lastError = res.code
                     L.w("Sayofa", "cloud browser refused: HTTP ${res.code} ${text.take(200)}")
                     return@withContext false
                 }
