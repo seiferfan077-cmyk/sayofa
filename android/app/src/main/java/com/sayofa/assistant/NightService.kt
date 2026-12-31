@@ -1,0 +1,237 @@
+package com.sayofa.assistant
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/** Builds the same planner the app uses, wherever the work is started from: a screen, or a night run. */
+object PlannerFactory {
+    fun of(prefs: Prefs): Planner? = when (prefs.provider) {
+        "openrouter" -> prefs.openrouterKey?.let { OpenRouterPlanner(it, prefs.openrouterModel) }
+        "deepseek" -> prefs.deepseekKey?.let { DeepSeekPlanner(it, prefs.deepseekModel) }
+        "chatgpt" -> if (prefs.chatGptSignedIn) ChatGptPlanner(ChatGptAuth(prefs), prefs.chatGptModel, prefs.chatGptEffectiveEffort(prefs.chatGptModel)) else null
+        "claude" -> prefs.bridgeUrl.takeIf { it.isNotBlank() }?.let { BridgePlanner(it, prefs.claudeModel, prefs.claudeEffort) }
+        else -> prefs.geminiKey?.let { GeminiFlashPlanner(it, prefs.geminiFlashModel) }
+            ?: prefs.deepseekKey?.let { DeepSeekPlanner(it, prefs.deepseekModel) }
+    }
+}
+
+/** The loop's words from the app's strings, with no screen behind them. */
+private class ServiceWords(private val ctx: Context) : WebWords {
+    private val res = Strings.of(ctx, Prefs(ctx))
+    override fun opening() = res.getString(R.string.web_opening)
+    override fun reading(title: String) = res.getString(R.string.web_reading, title)
+    override fun siteMemory(host: String) = res.getString(R.string.web_site_memory, host)
+    override fun noPage() = res.getString(R.string.web_no_page)
+    override fun cloudTime() = res.getString(R.string.web_cloud_time)
+    override fun cloudFailed() = res.getString(R.string.web_cloud_failed)
+    override fun maxTurns() = res.getString(R.string.web_max_turns)
+    override fun stoppedReason(reason: String) = res.getString(R.string.web_stopped_reason, reason)
+    override fun noStep() = res.getString(R.string.web_no_step)
+    override fun failed(message: String) = res.getString(R.string.web_failed, message)
+    override fun reviewStart(count: Int) = res.getString(R.string.web_review_start, count)
+    override fun cancelled() = res.getString(R.string.web_stopped_by_user)
+}
+
+/**
+ * The night run: the queue the user filled before sleeping, worked through one task at a time on a cloud browser,
+ * with a notification that says what it is doing and a report when it is over.
+ *
+ * Two things it will not do. It will not pretend: without the cloud browser key there is no browser running while
+ * the phone is asleep, so it says that and stops instead of burning the night. And it will not leave a session
+ * billing: every task closes its own browser, and a task that dies is closed before the next one starts.
+ */
+class NightService : Service() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile private var working = false
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        ensureChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForeground(NOTIF_ID, notification(getString(R.string.night_starting), ""))
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (!working) {
+            working = true
+            scope.launch { work() }
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private suspend fun work() {
+        val queue = NightQueue.of(this)
+        val prefs = Prefs(this)
+        val arabic = prefs.languageMode != "en"
+        val startedAt = System.currentTimeMillis()
+        // Whatever was running when the app died is put back in the queue once, then failed with the truth.
+        queue.requeueInterrupted()
+        val key = prefs.cloudBrowserKey?.trim().orEmpty()
+        if (key.isEmpty()) {
+            notify(getString(R.string.night_need_key), "")
+            stopSelf()
+            return
+        }
+        val planner = PlannerFactory.of(prefs)
+        if (planner == null) {
+            notify(getString(R.string.night_need_provider), "")
+            stopSelf()
+            return
+        }
+        val power = getSystemService(PowerManager::class.java)
+        val lock = power?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sayofa:night")?.apply { setReferenceCounted(false) }
+        val store = TaskStore.of(this)
+        val sites = SiteMemory.of(this)
+        try {
+            while (true) {
+                val item = queue.startNext() ?: break
+                lock?.acquire(ITEM_CEILING_MS)
+                notify(getString(R.string.night_running, item.goal.take(60)), queue.report(arabic, startedAt, lines = 1))
+                val recordId = runCatching { store.begin(item.goal, "web-cloud").id }.getOrNull()
+                val session = CloudBrowserSession(CloudBrowserProvider.of(prefs.cloudBrowserProvider), key)
+                var state = NightItem.FAILED
+                var line = getString(R.string.night_no_browser)
+                try {
+                    if (session.connect()) {
+                        val runner = WebRunner(
+                            planner = planner,
+                            system = WebPrompt.system(arabic) + "\n\n" + MemoryBrief.forPrompt(),
+                            arabic = arabic,
+                            words = ServiceWords(this),
+                            say = {},
+                            onStep = { step -> recordId?.let { id -> runCatching { store.step(id, step) } } },
+                            siteMemoryFor = { url -> runCatching { sites.forPrompt(url) }.getOrDefault("") },
+                            rememberSite = { url, note -> runCatching { sites.remember(url, note) } },
+                            startedAt = System.currentTimeMillis(),
+                        )
+                        val out = runner.run(item.goal, session, WebStart.firstUrl(item.goal))
+                        state = if (out.done) NightItem.DONE else NightItem.STOPPED
+                        line = out.line
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    state = NightItem.FAILED
+                    line = e.message ?: e.javaClass.simpleName
+                } finally {
+                    runCatching { session.close() }
+                    if (lock?.isHeld == true) lock.release()
+                }
+                queue.finish(item.id, state, line)
+                recordId?.let { id ->
+                    runCatching {
+                        store.finish(id, if (state == NightItem.DONE) TaskRecord.DONE else TaskRecord.STOPPED, line)
+                    }
+                }
+            }
+            val report = queue.report(arabic, since = startedAt)
+            if (report.isNotEmpty()) notify(getString(R.string.night_report_title), report)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            notify(getString(R.string.night_stopped), e.message ?: e.javaClass.simpleName)
+        } finally {
+            if (lock?.isHeld == true) lock.release()
+            working = false
+            stopSelf()
+        }
+    }
+
+    private fun ensureChannel() {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, getString(R.string.notif_channel_night), NotificationManager.IMPORTANCE_LOW).apply {
+                setShowBadge(false)
+                enableVibration(false)
+                setSound(null, null)
+            },
+        )
+    }
+
+    private fun notification(title: String, text: String): Notification {
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val stop = PendingIntent.getService(
+            this, 1,
+            Intent(this, NightService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this)
+        return builder
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text.ifEmpty { title }))
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentIntent(open)
+            .addAction(Notification.Action.Builder(null, getString(R.string.night_stop), stop).build())
+            .setOngoing(true)
+            .build()
+    }
+
+    private fun notify(title: String, text: String) {
+        runCatching {
+            getSystemService(NotificationManager::class.java)?.notify(NOTIF_ID, notification(title, text))
+        }
+    }
+
+    companion object {
+        const val CHANNEL = "sayofa_night"
+        const val NOTIF_ID = 42
+        const val ACTION_STOP = "com.sayofa.assistant.NIGHT_STOP"
+        /** One night task may not run past this: a session that hangs must not hold the phone awake all night. */
+        const val ITEM_CEILING_MS = 12 * 60_000L
+
+        /** Starts the run. Nothing happens without the cloud browser key: [work] says so and stops. */
+        fun start(ctx: Context) {
+            val intent = Intent(ctx, NightService::class.java)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent) else ctx.startService(intent)
+            }
+        }
+
+        fun stop(ctx: Context) {
+            runCatching { ctx.stopService(Intent(ctx, NightService::class.java)) }
+        }
+    }
+}
+
+/**
+ * After a restart the queue is still on the phone. If there is work waiting and a key to run it, the night
+ * continues without the user having to remember anything.
+ */
+class NightBoot : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val queue = NightQueue.of(context)
+        if (queue.pending().isEmpty()) return
+        if (Prefs(context).cloudBrowserKey.isNullOrBlank()) return
+        NightService.start(context)
+    }
+}

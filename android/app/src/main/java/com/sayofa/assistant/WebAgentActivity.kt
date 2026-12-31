@@ -334,17 +334,7 @@ class WebAgentActivity : Activity() {
     }
 
     /** A turn-based planner, because a realtime voice session cannot be driven by a command loop. */
-    private fun plannerFor(): Planner? {
-        val prefs = Prefs(this)
-        return when (prefs.provider) {
-            "openrouter" -> prefs.openrouterKey?.let { OpenRouterPlanner(it, prefs.openrouterModel) }
-            "deepseek" -> prefs.deepseekKey?.let { DeepSeekPlanner(it, prefs.deepseekModel) }
-            "chatgpt" -> if (prefs.chatGptSignedIn) ChatGptPlanner(ChatGptAuth(prefs), prefs.chatGptModel, prefs.chatGptEffectiveEffort(prefs.chatGptModel)) else null
-            "claude" -> prefs.bridgeUrl.takeIf { it.isNotBlank() }?.let { BridgePlanner(it, prefs.claudeModel, prefs.claudeEffort) }
-            else -> prefs.geminiKey?.let { GeminiFlashPlanner(it, prefs.geminiFlashModel) }
-                ?: prefs.deepseekKey?.let { DeepSeekPlanner(it, prefs.deepseekModel) }
-        }
-    }
+    private fun plannerFor(): Planner? = PlannerFactory.of(Prefs(this))
 
     private suspend fun runTask(task: String, planner: Planner, recordId: String? = null) {
         val prefs = Prefs(this)
@@ -372,7 +362,7 @@ class WebAgentActivity : Activity() {
             cloudCeilingMs = CLOUD_SESSION_MS,
             reviewTimeoutMs = SUB_AGENT_MS,
         )
-        val outcome = runner.run(task, browser, firstUrl(task))
+        val outcome = runner.run(task, browser, WebStart.firstUrl(task))
         recordId?.let { id ->
             runCatching {
                 if (outcome.done) TaskStore.of(this@WebAgentActivity).finish(id, TaskRecord.DONE, outcome.message)
@@ -403,18 +393,6 @@ class WebAgentActivity : Activity() {
         val old = logView.text?.toString().orEmpty()
         logView.text = (old + "\n" + line).trim().takeLast(4000)
     }
-
-    /** Where to go first: the site named in the task, or a search for the task itself. */
-    private fun firstUrl(task: String): String {
-        val site = Regex("(https?://\\S+|[a-z0-9-]+\\.(com|net|org|io|eg|dev|app)\\S*)", RegexOption.IGNORE_CASE)
-            .find(task)?.value
-        return if (site != null) WebSteps.normalizeUrl(site)
-        else "https://duckduckgo.com/?q=" + java.net.URLEncoder.encode(task, "UTF-8")
-    }
-
-
-
-
 
     /** Waits for the page to settle, but never forever: a page that never finishes must not freeze the agent. */
 

@@ -269,3 +269,14 @@ object WebStability {
         else -> "page unchanged"
     }
 }
+
+/** Where a web task starts: the site it names, or a search for the task itself. */
+object WebStart {
+    private val SITE = Regex("(https?://\\S+|[a-z0-9-]+\\.(com|net|org|io|eg|dev|app)\\S*)", RegexOption.IGNORE_CASE)
+
+    fun firstUrl(task: String): String {
+        val site = SITE.find(task)?.value
+        return if (site != null) WebSteps.normalizeUrl(site)
+        else "https://duckduckgo.com/?q=" + java.net.URLEncoder.encode(task, "UTF-8")
+    }
+}

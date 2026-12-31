@@ -117,6 +117,7 @@ class MainActivity : Activity() {
     private lateinit var tasksContainer: LinearLayout
     private lateinit var sitesContainer: LinearLayout
     private lateinit var factsContainer: LinearLayout
+    private lateinit var nightContainer: LinearLayout
     private lateinit var notesContainer: LinearLayout
     private lateinit var advancedBody: LinearLayout
     private lateinit var advancedToggle: TextView
@@ -616,6 +617,12 @@ class MainActivity : Activity() {
         tasksCard.addView(mutedText(getString(R.string.tasks_lead)), lp(bottom = 8))
         tasksContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         tasksCard.addView(tasksContainer)
+        // Night tasks: what to do while the user sleeps, and what actually happened.
+        tasksCard.addView(divider(), lp(top = 10))
+        tasksCard.addView(rowLabel(getString(R.string.night_title)), lp(top = 8, bottom = 2))
+        tasksCard.addView(mutedText(getString(R.string.night_lead)), lp(bottom = 6))
+        nightContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tasksCard.addView(nightContainer)
         // What was learned about websites, shown and deletable: memory the user cannot see is memory they cannot trust.
         tasksCard.addView(divider(), lp(top = 10))
         val sitesHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -948,6 +955,7 @@ class MainActivity : Activity() {
         renderTasks()
         renderSites()
         renderFacts()
+        renderNight()
     }
 
     private fun renderAppLanguageControls() {
@@ -2289,6 +2297,105 @@ class MainActivity : Activity() {
                 }
             })
             tasksContainer.addView(row)
+        }
+    }
+
+    /**
+     * The night queue as the user set it, with each task's real state. Without the cloud browser key there is
+     * nothing to queue: the card says why instead of offering a button that would do nothing.
+     */
+    private fun renderNight() {
+        if (!::nightContainer.isInitialized) return
+        nightContainer.removeAllViews()
+        val prefs = Prefs(this)
+        val key = prefs.cloudBrowserKey?.trim().orEmpty()
+        if (key.isEmpty()) {
+            nightContainer.addView(mutedText(getString(R.string.night_need_key)))
+            return
+        }
+        val queue = NightQueue.of(this)
+        val items = runCatching { queue.all() }.getOrDefault(emptyList())
+        val input = cleanInput(getString(R.string.night_hint), "")
+        val add = TextView(this).apply {
+            text = getString(R.string.night_add)
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
+            background = rounded(accentBlue, 12f)
+            setOnClickListener {
+                val goal = input.text.toString().trim()
+                if (goal.isNotEmpty()) {
+                    NightQueue.of(this@MainActivity).add(goal)
+                    input.setText("")
+                    renderNight()
+                    Toast.makeText(this@MainActivity, getString(R.string.night_queued), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        val addRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        addRow.addView(input, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8f) })
+        addRow.addView(add)
+        nightContainer.addView(addRow, lp(bottom = 6))
+
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        actions.addView(TextView(this).apply {
+            text = getString(R.string.night_start)
+            textSize = 12.5f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(accentBlue)
+            setPadding(0, dp(6f), dp(14f), dp(6f))
+            setOnClickListener {
+                NightService.start(this@MainActivity)
+                Toast.makeText(this@MainActivity, getString(R.string.night_started), Toast.LENGTH_SHORT).show()
+            }
+        })
+        actions.addView(TextView(this).apply {
+            text = getString(R.string.night_clear_finished)
+            textSize = 12.5f
+            setTextColor(accentRed)
+            setPadding(0, dp(6f), 0, dp(6f))
+            setOnClickListener {
+                NightQueue.of(this@MainActivity).clearFinished()
+                renderNight()
+            }
+        })
+        nightContainer.addView(actions, lp(bottom = 4))
+
+        if (items.isEmpty()) {
+            nightContainer.addView(mutedText(getString(R.string.night_empty)))
+            return
+        }
+        items.takeLast(6).forEach { item ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(4f), 0, dp(4f))
+            }
+            row.addView(TextView(this).apply {
+                val mark = when (item.state) {
+                    NightItem.DONE -> "✓"
+                    NightItem.RUNNING -> "…"
+                    NightItem.STOPPED -> "⏸"
+                    NightItem.FAILED -> "✕"
+                    else -> "•"
+                }
+                text = mark + " " + item.goal.take(60) + if (item.result.isBlank()) "" else "\n" + item.result.take(90)
+                textSize = 12.5f
+                setTextColor(textPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            row.addView(TextView(this).apply {
+                text = "✕"
+                textSize = 13f
+                setTextColor(accentRed)
+                setPaddingRelative(dp(8f), dp(2f), dp(4f), dp(2f))
+                setOnClickListener {
+                    queue.remove(item.id)
+                    renderNight()
+                }
+            })
+            nightContainer.addView(row)
         }
     }
 
