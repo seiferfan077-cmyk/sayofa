@@ -1292,6 +1292,14 @@ class Agent(private val svc: AgentService) {
                 }
                 return null
             }
+            // Forgetting is the user's right, not a setting hidden somewhere: one word and it is gone.
+            "forget" -> {
+                cmd.text?.trim()?.takeIf { it.isNotEmpty() }?.let { fact ->
+                    Facts.forget(svc, fact)
+                    task.notes += "forgotten: " + fact
+                }
+                return null
+            }
             "wait" -> { delay(cmd.nums.first().toLong().coerceIn(0, 3000)); task.log += cmd.raw; return null }
             "clear" -> { svc.overlay.clearMarks(); return null }
             "point" -> {

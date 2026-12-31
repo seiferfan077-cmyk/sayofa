@@ -116,6 +116,7 @@ class MainActivity : Activity() {
     private lateinit var macrosContainer: LinearLayout
     private lateinit var tasksContainer: LinearLayout
     private lateinit var sitesContainer: LinearLayout
+    private lateinit var factsContainer: LinearLayout
     private lateinit var notesContainer: LinearLayout
     private lateinit var advancedBody: LinearLayout
     private lateinit var advancedToggle: TextView
@@ -587,6 +588,26 @@ class MainActivity : Activity() {
         noteCard.addView(saveNoteRow, lp(bottom = 8))
         notesContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         noteCard.addView(notesContainer)
+        // What Sayofa remembers about the user, readable and deletable: a memory you cannot read is a rumour.
+        noteCard.addView(divider(), lp(top = 10))
+        val factsHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        factsHead.addView(rowLabel(getString(R.string.facts_title)), LinearLayout.LayoutParams(0, -2, 1f))
+        factsHead.addView(TextView(this).apply {
+            text = getString(R.string.facts_clear_all)
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(accentRed)
+            setPadding(dp(8f), dp(6f), dp(2f), dp(6f))
+            setOnClickListener {
+                Facts.clear(this@MainActivity)
+                renderFacts()
+                Toast.makeText(this@MainActivity, getString(R.string.facts_cleared), Toast.LENGTH_SHORT).show()
+            }
+        })
+        noteCard.addView(factsHead, lp(top = 8, bottom = 2))
+        noteCard.addView(mutedText(getString(R.string.facts_lead)), lp(bottom = 6))
+        factsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        noteCard.addView(factsContainer)
         advancedBody.addView(noteCard, lp(bottom = 14))
 
         // Tasks: what ran, how it ended, and a way to pick it up again instead of retyping it.
@@ -926,6 +947,7 @@ class MainActivity : Activity() {
         renderMemory()
         renderTasks()
         renderSites()
+        renderFacts()
     }
 
     private fun renderAppLanguageControls() {
@@ -2267,6 +2289,43 @@ class MainActivity : Activity() {
                 }
             })
             tasksContainer.addView(row)
+        }
+    }
+
+    /** What Sayofa knows about the user, newest first, each one removable, and where it came from. */
+    private fun renderFacts() {
+        if (!::factsContainer.isInitialized) return
+        factsContainer.removeAllViews()
+        runCatching { Facts.load(this) }
+        val facts = runCatching { FactsFormat.normalize(Facts.all()) }.getOrDefault(emptyList())
+        if (facts.isEmpty()) {
+            factsContainer.addView(mutedText(getString(R.string.facts_empty)))
+            return
+        }
+        val arabic = Strings.isRtl(prefs.appLanguage)
+        facts.asReversed().take(8).forEach { fact ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(4f), 0, dp(4f))
+            }
+            row.addView(TextView(this).apply {
+                text = fact.text + " · " + FactsFormat.mark(fact.source, arabic)
+                textSize = 12.5f
+                setTextColor(textPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            row.addView(TextView(this).apply {
+                text = "✕"
+                textSize = 13f
+                setTextColor(accentRed)
+                setPaddingRelative(dp(8f), dp(2f), dp(4f), dp(2f))
+                setOnClickListener {
+                    Facts.forget(this@MainActivity, fact.text)
+                    renderFacts()
+                }
+            })
+            factsContainer.addView(row)
         }
     }
 

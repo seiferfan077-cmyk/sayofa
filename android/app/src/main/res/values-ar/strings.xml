@@ -534,6 +534,11 @@
     <string name="sites_cleared">اتنسى.</string>
     <string name="sites_row_fmt">%1$s · عدد %2$d · %3$s</string>
     <string name="web_review_start">بيراجع بـ%1$d قراء في نفس الوقت…</string>
+    <string name="facts_title">اللي سيوفة فاكره عنك</string>
+    <string name="facts_lead">حاجات قلتها، وحاجات اتعلمها وهو شغال. «✕» بينسى حاجة، والوكيل بيبطّل يستخدمها.</string>
+    <string name="facts_empty">لسه مفيش حاجة متخزنة.</string>
+    <string name="facts_clear_all">انسى الكل</string>
+    <string name="facts_cleared">اتنسى.</string>
     <string name="web_watch">شاهد المتصفح</string>
     <string name="web_take_control">خد التحكم</string>
     <string name="web_give_back">رجّعلي التحكم</string>

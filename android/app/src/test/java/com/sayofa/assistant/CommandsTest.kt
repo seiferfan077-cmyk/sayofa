@@ -7,6 +7,26 @@ import org.junit.Test
 
 class CommandsTest {
     @Test
+    fun forgettingAFactIsACommandLikeRememberingIt() {
+        val forget = Grammar.parse("""forget "القهوة من غير سكر"""")
+        assertNotNull(forget); assertEquals("forget", forget!!.verb); assertEquals("القهوة من غير سكر", forget.text)
+
+        val alias = Grammar.parse("""unremember "بيسافر كتير"""")
+        assertNotNull(alias); assertEquals("forget", alias!!.verb); assertEquals("بيسافر كتير", alias.text)
+
+        val remember = Grammar.parse("""remember "بيحب الشاي"""")
+        assertNotNull(remember); assertEquals("remember", remember!!.verb); assertEquals("بيحب الشاي", remember.text)
+
+        // An unquoted fact still works, the same way remember takes one.
+        val plain = Grammar.parse("forget القهوة")
+        assertNotNull(plain); assertEquals("forget", plain!!.verb); assertEquals("القهوة", plain.text)
+
+        // Forgetting something that was never kept is a no-op, not a crash or a new command.
+        val nothing = Grammar.parse("forget about the coffee thing and open WhatsApp because I said so")
+        assertNotNull(nothing); assertEquals("forget", nothing!!.verb)
+    }
+
+    @Test
     fun parsesDeterministicToolCommandsAndAliases() {
         val c1 = Grammar.parse("""tap "Send"""")
         assertNotNull(c1); assertEquals("tap", c1!!.verb); assertEquals("Send", c1.text)

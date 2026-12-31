@@ -69,4 +69,13 @@ class MemoryBriefTest {
     @Test fun noPlanAddsNothing() {
         assertEquals("", MemoryBrief.build(emptyList(), emptyList(), lastPlan = "  "))
     }
+
+    @Test fun aFactSaysWhereItCameFrom() {
+        assertEquals("منك", FactsFormat.mark(Fact.SOURCE_USER, arabic = true))
+        assertEquals("اتعلّم", FactsFormat.mark(Fact.SOURCE_LEARNED, arabic = true))
+        assertEquals("from you", FactsFormat.mark(Fact.SOURCE_USER, arabic = false))
+        assertEquals("learned", FactsFormat.mark(Fact.SOURCE_LEARNED, arabic = false))
+        // An old fact saved before sources existed still reads as the user's own words, never as invented.
+        assertEquals("منك", FactsFormat.mark("", arabic = true))
+    }
 }

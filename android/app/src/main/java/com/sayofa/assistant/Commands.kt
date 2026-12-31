@@ -103,6 +103,7 @@ object Grammar {
         "show" to "point", "highlight" to "point", "submit" to "enter",
         "youtube" to "yt", "google" to "websearch",
         "notifs" to "read_notifs", "clipboard" to "read_clip", "noop" to "ignore",
+        "unremember" to "forget", "forget_fact" to "forget", "delete_fact" to "forget",
     )
     private val bare = setOf(
         "enter", "hide_keyboard", "back", "home", "recents", "notifications", "quicksettings", "screenshot",
@@ -110,7 +111,7 @@ object Grammar {
     )
     private val stringVerbs = setOf(
         "url", "settings", "default", "maps", "navigate", "yt", "playstore", "websearch",
-        "search", "set_clip", "call", "volume", "ask", "confirm", "done", "note", "key", "remember", "plan", "why"
+        "search", "set_clip", "call", "volume", "ask", "confirm", "done", "note", "key", "remember", "forget", "plan", "why"
     )
     private val bullet = Regex("^(?:[-*•]+|\\d+[.)])\\s+")
     // parse() runs on every line the model writes, so these are compiled once instead of per call.
@@ -126,7 +127,7 @@ object Grammar {
         "scroll", "search", "message", "msg", "call", "button", "icon"
     )
     private val strictSingleTokenVerbs = setOf("url", "settings", "default", "key", "call", "volume")
-    private val freeTextMetaVerbs = setOf("ask", "confirm", "done", "note", "remember", "plan", "why")
+    private val freeTextMetaVerbs = setOf("ask", "confirm", "done", "note", "remember", "forget", "plan", "why")
 
     private fun hasProseConnector(tokens: List<Token>): Boolean =
         tokens.any { t ->

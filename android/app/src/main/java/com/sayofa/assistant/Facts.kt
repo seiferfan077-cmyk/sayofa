@@ -77,6 +77,9 @@ object Facts {
 
     fun forget(ctx: Context, text: String) {
         val clean = FactsFormat.clean(text)
+        // Read what is on the phone before removing one thing: an unloaded list is empty, and writing that back
+        // would quietly wipe every other fact.
+        load(ctx.applicationContext)
         synchronized(lock) {
             items.removeAll { it.text.equals(clean, ignoreCase = true) }
             persist(ctx.applicationContext)
@@ -106,6 +109,12 @@ object Facts {
 object FactsFormat {
 
     fun clean(text: String): String = text.replace('\n', ' ').trim().take(200)
+
+    /** Where a fact came from, in the user's language: their own words, or something the agent worked out. */
+    fun mark(source: String, arabic: Boolean): String = when (source) {
+        Fact.SOURCE_LEARNED -> if (arabic) "اتعلّم" else "learned"
+        else -> if (arabic) "منك" else "from you"
+    }
 
     /** Drops blanks and repeats, keeping the newest first. */
     fun normalize(facts: List<Fact>): List<Fact> = facts.asReversed()

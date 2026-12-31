@@ -576,6 +576,11 @@
     <string name="sites_cleared">Forgotten.</string>
     <string name="sites_row_fmt">%1$s · %2$d · %3$s</string>
     <string name="web_review_start">Checking with %1$d readers in parallel…</string>
+    <string name="facts_title">What Sayofa remembers</string>
+    <string name="facts_lead">Things you told it, and things it learned while working. The ✕ forgets one, and the agent stops using it.</string>
+    <string name="facts_empty">Nothing remembered yet.</string>
+    <string name="facts_clear_all">Forget all</string>
+    <string name="facts_cleared">Forgotten.</string>
     <string name="web_watch">Watch the browser</string>
     <string name="web_take_control">Take control</string>
     <string name="web_give_back">Give control back</string>
