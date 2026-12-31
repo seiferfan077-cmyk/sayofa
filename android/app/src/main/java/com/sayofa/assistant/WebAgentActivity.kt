@@ -21,6 +21,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,6 +58,12 @@ class WebAgentActivity : Activity() {
     private var sessionStartedAt = 0L
     /** What this site taught earlier tasks, read once at the start of the task. */
     private var siteMemory = ""
+    /** The pages this task actually read, so the reading helpers see the same evidence the agent saw. */
+    private val pagesSeen = ArrayList<SubPage>()
+    /** What the reading helpers could not confirm: it goes into the next prompt, so the task looks again. */
+    private var reviewNote = ""
+    /** The helpers run once per task, never in a loop. */
+    private var reviewed = false
     private lateinit var controlButton: TextView
     private lateinit var liveButton: TextView
     /** The browser this task runs on: the phone's WebView, or a real Chromium on a server. */
@@ -351,6 +361,10 @@ class WebAgentActivity : Activity() {
         val arabic = prefs.languageMode != "en"
         // The phone's own memory (what the user told us) plus what this site did before: the agent starts informed.
         val system = WebPrompt.system(arabic) + "\n\n" + MemoryBrief.forPrompt()
+        // A new task starts with its own evidence: nothing carried over from the task before it.
+        pagesSeen.clear()
+        reviewNote = ""
+        reviewed = false
         var note = ""
         var emptyTurns = 0
         var turn = 0
@@ -387,9 +401,11 @@ class WebAgentActivity : Activity() {
                     siteMemory = site
                 }
                 say(getString(R.string.web_reading, page.title.ifEmpty { page.url }))
+                rememberPage(page)
                 val out = StringBuilder()
-                val prompt = if (siteMemory.isEmpty()) WebPrompt.turn(task, page, note, turn)
+                val base = if (siteMemory.isEmpty()) WebPrompt.turn(task, page, note, turn)
                     else siteMemory + "\n\n" + WebPrompt.turn(task, page, note, turn)
+                val prompt = if (reviewNote.isEmpty()) base else reviewNote + "\n\n" + base
                 withContext(Dispatchers.IO) {
                     planner.stream(Turn(task, system, prompt, null, thinking = false)) { chunk ->
                         out.append(chunk)
@@ -412,8 +428,29 @@ class WebAgentActivity : Activity() {
                                     "task done in $turn turns: ${task.take(70)}",
                                 )
                             }
-                            recordId?.let { id -> runCatching { TaskStore.of(this@WebAgentActivity).finish(id, TaskRecord.DONE, step.message) } }
-                            finished = true
+                            // A second pair of eyes, in parallel, before calling it finished: three readers over the
+                            // same pages, and a reader that could not confirm something sends the task back for one
+                            // more look instead of a finish that guessed.
+                            var sentBack = false
+                            if (!reviewed && SubAgents.worthReviewing(task, pagesSeen)) {
+                                reviewed = true
+                                val reports = reviewInParallel(planner, task, arabic, system)
+                                val merged = SubAgents.merge(reports, arabic)
+                                if (merged.isNotEmpty()) {
+                                    log(merged)
+                                    say(SubAgents.line(reports, arabic))
+                                    if (SubAgents.needsAnotherLook(reports)) {
+                                        reviewNote = merged
+                                        sentBack = true
+                                    }
+                                }
+                            }
+                            if (!sentBack) {
+                                recordId?.let { id -> runCatching { TaskStore.of(this@WebAgentActivity).finish(id, TaskRecord.DONE, step.message) } }
+                                finished = true
+                            } else {
+                                emptyTurns = 0
+                            }
                         }
                         is WebStep.Stop -> {
                             say(getString(R.string.web_stopped_reason, step.reason))
@@ -446,6 +483,7 @@ class WebAgentActivity : Activity() {
                 if (finished) { stopEverything(statusView.text.toString()); return }
                 // Proof, not assumption: the page is read again and the change is written into the next prompt.
                 val after = browser.snapshot()
+                rememberPage(after)
                 note = WebStability.note(page, after)
                 if (!acted) {
                     emptyTurns++
@@ -494,6 +532,56 @@ class WebAgentActivity : Activity() {
         return Recovery.note(arabic, next.note)
     }
 
+    /** Keeps the pages this task read, for the reading helpers: what the page said, never what was typed into it. */
+    private fun rememberPage(page: WebPage) {
+        if (page.url.isBlank() || page.text.trim().length <= 40) return
+        if (pagesSeen.any { it.url == page.url }) return
+        pagesSeen += SubPage(page.url, page.title, page.text)
+        while (pagesSeen.size > MAX_PAGES) pagesSeen.removeAt(0)
+    }
+
+    /**
+     * Three readers at once over the same pages, each with its own question. One that does not answer in time is
+     * reported as silent, not as agreement, and a failure here never fails the task the user asked for.
+     */
+    private suspend fun reviewInParallel(
+        planner: Planner,
+        task: String,
+        arabic: Boolean,
+        system: String,
+    ): List<SubReport> {
+        val briefs = runCatching { SubAgents.briefs(task, pagesSeen, arabic) }.getOrDefault(emptyList())
+        if (briefs.isEmpty()) return emptyList()
+        say(getString(R.string.web_review_start, briefs.size))
+        val helperSystem = SubAgents.system(arabic)
+        return runCatching {
+            coroutineScope {
+                briefs.map { brief ->
+                    async(Dispatchers.IO) {
+                        val out = StringBuilder()
+                        val answered = withTimeoutOrNull(SUB_AGENT_MS) {
+                            runCatching {
+                                planner.stream(
+                                    Turn(task, helperSystem, brief.question + "\n\n" + brief.evidence, null, thinking = false),
+                                ) { chunk -> out.append(chunk) }
+                            }
+                            true
+                        } ?: false
+                        if (!answered) {
+                            SubReport(brief.id, brief.lens, emptyList(), false, "", answered = false)
+                        } else SubAgents.parse(brief.id, brief.lens, out.toString())
+                    }
+                }.awaitAll()
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /** The running log only: the helpers' findings are worth keeping in the log without becoming the status line. */
+    private fun log(line: String) {
+        val old = logView.text?.toString().orEmpty()
+        logView.text = (old + "\n" + line).trim().takeLast(4000)
+    }
+
     /** Where to go first: the site named in the task, or a search for the task itself. */
     private fun firstUrl(task: String): String {
         val site = Regex("(https?://\\S+|[a-z0-9-]+\\.(com|net|org|io|eg|dev|app)\\S*)", RegexOption.IGNORE_CASE)
@@ -525,6 +613,10 @@ class WebAgentActivity : Activity() {
 
     companion object {
         const val MAX_TURNS = 14
+        /** Pages kept for the reading helpers. */
+        const val MAX_PAGES = 6
+        /** How long one reading helper may take before it is reported as silent. */
+        const val SUB_AGENT_MS = 40_000L
         /** How long a paid cloud session may stay open inside one task. */
         const val CLOUD_SESSION_MS = 8 * 60_000L
         const val EXTRA_TASK = "task"

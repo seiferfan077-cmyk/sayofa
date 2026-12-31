@@ -575,6 +575,7 @@
     <string name="sites_clear_all">Forget all</string>
     <string name="sites_cleared">Forgotten.</string>
     <string name="sites_row_fmt">%1$s · %2$d · %3$s</string>
+    <string name="web_review_start">Checking with %1$d readers in parallel…</string>
     <string name="web_watch">Watch the browser</string>
     <string name="web_take_control">Take control</string>
     <string name="web_give_back">Give control back</string>
