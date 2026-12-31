@@ -860,6 +860,10 @@ class Agent(private val svc: AgentService) {
                     val cmd = Grammar.openCommand(openFirst)
                     val out = svc.executor.run(cmd, svc.screen.tree())
                     task.log += "${cmd.raw} -> ${out.note}"
+                    // A failed step earns a hint, so the next turn tries a different way instead of the same one.
+                    if (!out.ok && cmd.mutating) {
+                        task.log += "hint: ${cmd.verb} did not work (${out.note.take(60)}); choose a different element or approach"
+                    }
                     if (out.ok) task.trace += MacroStep(pkg = "", verb = "open", text = openFirst)
                     prefetch?.cancel(); prefetch = null
                     val pkg = out.note.removePrefix("opened ").takeIf { out.ok }

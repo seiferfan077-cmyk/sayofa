@@ -270,6 +270,7 @@ class WebAgentActivity : Activity() {
                 }
                 var acted = false
                 var finished = false
+                var failures = 0
                 for (line in out.toString().lines()) {
                     if (!running) break
                     val step = WebSteps.parse(line) ?: continue
@@ -283,8 +284,16 @@ class WebAgentActivity : Activity() {
                         }
                         is WebStep.Stop -> { say(getString(R.string.web_stopped_reason, step.reason)); finished = true }
                         is WebStep.Open -> { note = "open ${step.url}"; browser.open(step.url); browser.settle() }
-                        is WebStep.Tap -> { note = "tap #${step.ref}"; browser.click(step.ref); browser.settle(3000) }
-                        is WebStep.TypeInto -> { note = "type #${step.ref}"; browser.type(step.ref, step.text); browser.settle(2000) }
+                        is WebStep.Tap -> {
+                            note = "tap #${step.ref}"
+                            if (!browser.click(step.ref)) { note = failedStep(step, ++failures, browser, arabic) }
+                            browser.settle(3000)
+                        }
+                        is WebStep.TypeInto -> {
+                            note = "type #${step.ref}"
+                            if (!browser.type(step.ref, step.text)) { note = failedStep(step, ++failures, browser, arabic) }
+                            browser.settle(2000)
+                        }
                         is WebStep.ScrollBy -> { note = if (step.dy > 0) "scroll down" else "scroll up"; browser.scroll(step.dy); browser.settle(2000) }
                         WebStep.Enter -> { note = "enter"; browser.enter(); browser.settle(4000) }
                         WebStep.Back -> { note = "back"; browser.back(); browser.settle(3000) }
@@ -316,6 +325,31 @@ class WebAgentActivity : Activity() {
             running = false
             runButton.text = getString(R.string.web_start)
         }
+    }
+
+    /**
+     * A failed step is not the end: the agent tries a different step, says why, and stops with a reason when there is
+     * nothing left that makes sense.
+     */
+    private suspend fun failedStep(step: WebStep, attempt: Int, browser: BrowserSession, arabic: Boolean): String {
+        val page = browser.snapshot()
+        val next = Recovery.next(step, attempt, page)
+        if (next == null) {
+            val reason = Recovery.giveUp(arabic, step.toString())
+            say(reason)
+            return reason
+        }
+        say(Recovery.note(arabic, next.note))
+        next.step?.let { alt ->
+            when (alt) {
+                is WebStep.ScrollBy -> browser.scroll(alt.dy)
+                is WebStep.Open -> { browser.open(alt.url); browser.settle() }
+                WebStep.Enter -> browser.enter()
+                else -> {}
+            }
+            browser.settle(2000)
+        }
+        return Recovery.note(arabic, next.note)
     }
 
     /** Where to go first: the site named in the task, or a search for the task itself. */
