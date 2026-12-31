@@ -49,6 +49,11 @@ class WebAgentActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var running = false
     private var pageLoading = false
+    /** While true the agent stops touching the page: the user has the browser. */
+    private var userHasControl = false
+    private var sessionStartedAt = 0L
+    private lateinit var controlButton: TextView
+    private lateinit var liveButton: TextView
     /** The browser this task runs on: the phone's WebView, or a real Chromium on a server. */
     private var session: BrowserSession? = null
 
@@ -115,9 +120,44 @@ class WebAgentActivity : Activity() {
             text = getString(R.string.web_ready)
             textSize = 13f
             setTextColor(muted)
-            setPadding(dp(18f), 0, dp(18f), dp(8f))
+            setPadding(dp(18f), 0, dp(18f), dp(4f))
         }
         root.addView(statusView)
+
+        val controlRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18f), 0, dp(18f), dp(6f))
+        }
+        // Watching the cloud browser is the point of a cloud browser: the link is a real button, not a stored string.
+        liveButton = TextView(this).apply {
+            text = getString(R.string.web_watch)
+            textSize = 12.5f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(accent)
+            setPadding(0, dp(4f), dp(12f), dp(4f))
+            visibility = View.GONE
+            setOnClickListener {
+                val url = session?.liveViewUrl() ?: return@setOnClickListener
+                runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+            }
+        }
+        controlRow.addView(liveButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        controlButton = TextView(this).apply {
+            text = getString(R.string.web_take_control)
+            textSize = 12.5f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(muted)
+            setPadding(dp(8f), dp(4f), 0, dp(4f))
+            setOnClickListener {
+                userHasControl = !userHasControl
+                text = getString(if (userHasControl) R.string.web_give_back else R.string.web_take_control)
+                say(getString(if (userHasControl) R.string.web_you_have_control else R.string.web_agent_back))
+            }
+        }
+        controlRow.addView(controlButton)
+        root.addView(controlRow)
 
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -248,6 +288,8 @@ class WebAgentActivity : Activity() {
                 return@launch
             }
             session = s
+            sessionStartedAt = System.currentTimeMillis()
+            liveButton.visibility = if (s.liveViewUrl() != null) View.VISIBLE else View.GONE
             val store = TaskStore.of(this@WebAgentActivity)
             val record = runCatching { store.begin(task, if (s.kind == "cloud") "web-cloud" else "web-local") }.getOrNull()
             say(getString(if (s.kind == "cloud") R.string.web_on_cloud else R.string.web_on_phone))
@@ -312,6 +354,14 @@ class WebAgentActivity : Activity() {
         try {
             while (running && turn < MAX_TURNS) {
                 turn++
+                // A paid session has a ceiling of its own: it is closed before the provider's timeout, not after.
+                if (session?.kind == "cloud" && System.currentTimeMillis() - sessionStartedAt > CLOUD_SESSION_MS) {
+                    stopEverything(getString(R.string.web_cloud_time))
+                    return
+                }
+                while (running && userHasControl) {
+                    kotlinx.coroutines.delay(400)
+                }
                 val browser = session ?: run { stopEverything(getString(R.string.web_cloud_failed)); return }
                 if (turn == 1) {
                     say(getString(R.string.web_opening))
@@ -450,6 +500,8 @@ class WebAgentActivity : Activity() {
 
     companion object {
         const val MAX_TURNS = 14
+        /** How long a paid cloud session may stay open inside one task. */
+        const val CLOUD_SESSION_MS = 8 * 60_000L
         const val EXTRA_TASK = "task"
         fun intent(ctx: Context, task: String? = null) =
             android.content.Intent(ctx, WebAgentActivity::class.java).apply {

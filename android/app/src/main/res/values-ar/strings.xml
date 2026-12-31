@@ -527,4 +527,10 @@
     <string name="tasks_empty">لسه مفيش مهام.</string>
     <string name="tasks_again">تاني</string>
     <string name="tasks_sent">اتبعتت لسيوفة.</string>
+    <string name="web_watch">شاهد المتصفح</string>
+    <string name="web_take_control">خد التحكم</string>
+    <string name="web_give_back">رجّعلي التحكم</string>
+    <string name="web_you_have_control">المتصفح بقى في إيدك. مش هلمسه لحد ما ترجّعهولي.</string>
+    <string name="web_agent_back">رجعت أشتغل على المتصفح.</string>
+    <string name="web_cloud_time">وقفت: الجلسة السحابية وصلت حد الوقت واتقفلت.</string>
 </resources>

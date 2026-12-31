@@ -132,7 +132,7 @@ object CloudBrowserApi {
     fun createBody(provider: CloudBrowserProvider): String = when (provider) {
         CloudBrowserProvider.HYPERBROWSER -> JSONObject()
             .put("screen", JSONObject().put("width", 1280).put("height", 800))
-            .put("timeoutMinutes", 15)
+            .put("timeoutMinutes", 10)
             .put("acceptCookies", false)
             .toString()
         CloudBrowserProvider.BROWSERBASE -> JSONObject()
