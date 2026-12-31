@@ -114,6 +114,7 @@ class MainActivity : Activity() {
     private lateinit var ttsBar: LinearLayout
     private lateinit var ttsExtra: LinearLayout
     private lateinit var macrosContainer: LinearLayout
+    private lateinit var tasksContainer: LinearLayout
     private lateinit var notesContainer: LinearLayout
     private lateinit var advancedBody: LinearLayout
     private lateinit var advancedToggle: TextView
@@ -585,7 +586,15 @@ class MainActivity : Activity() {
         noteCard.addView(saveNoteRow, lp(bottom = 8))
         notesContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         noteCard.addView(notesContainer)
-        advancedBody.addView(noteCard)
+        advancedBody.addView(noteCard, lp(bottom = 14))
+
+        // Tasks: what ran, how it ended, and a way to pick it up again instead of retyping it.
+        val tasksCard = card()
+        tasksCard.addView(rowLabel(getString(R.string.tasks_title)), lp(bottom = 6))
+        tasksCard.addView(mutedText(getString(R.string.tasks_lead)), lp(bottom = 8))
+        tasksContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tasksCard.addView(tasksContainer)
+        advancedBody.addView(tasksCard)
 
         settingsPage.addView(advancedBody)
         settingsPage.addView(setupLink(getString(R.string.update_check, BuildConfig.VERSION_NAME)) { checkForUpdate(asked = true) }, lp(top = 14))
@@ -894,6 +903,7 @@ class MainActivity : Activity() {
         renderVoiceControls()
         renderPermissions()
         renderMemory()
+        renderTasks()
     }
 
     private fun renderAppLanguageControls() {
@@ -2195,6 +2205,47 @@ class MainActivity : Activity() {
         optionalPermList.addView(accessRow(getString(R.string.perm_notifications), notif) {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         })
+    }
+
+    /** The last few tasks with their ending, and one tap to run the same goal again with what was learned. */
+    private fun renderTasks() {
+        if (!::tasksContainer.isInitialized) return
+        tasksContainer.removeAllViews()
+        val tasks = runCatching { TaskStore.of(this).recent(6) }.getOrDefault(emptyList())
+        if (tasks.isEmpty()) {
+            tasksContainer.addView(mutedText(getString(R.string.tasks_empty)))
+            return
+        }
+        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+        tasks.forEach { t ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(5f), 0, dp(5f))
+            }
+            row.addView(TextView(this).apply {
+                text = "${TaskStore.statusMark(t.status)} ${fmt.format(java.util.Date(t.updatedAt))}  ${t.goal.take(46)}"
+                textSize = 12.5f
+                setTextColor(textPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            row.addView(TextView(this).apply {
+                text = getString(R.string.tasks_again)
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(accentBlue)
+                setPadding(dp(10f), dp(4f), dp(2f), dp(4f))
+                setOnClickListener {
+                    if (t.environment.startsWith("web")) {
+                        startActivity(WebAgentActivity.intent(this@MainActivity, t.goal))
+                    } else {
+                        AgentService.instance?.agent?.handle(t.goal)
+                        Toast.makeText(this@MainActivity, getString(R.string.tasks_sent), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            })
+            tasksContainer.addView(row)
+        }
     }
 
     private fun renderMemory() {

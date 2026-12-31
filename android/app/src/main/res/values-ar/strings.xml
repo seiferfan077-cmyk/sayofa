@@ -522,4 +522,9 @@
     <string name="web_download_failed">تنزيل %1$s مكملش.</string>
     <string name="web_recent_tasks">آخر المهام</string>
     <string name="web_no_tasks_yet">لسه مفيش مهام إنترنت.</string>
+    <string name="tasks_title">المهام</string>
+    <string name="tasks_lead">إيه اللي اتعمل، خلص إزاي، وبضغطة تشغّله تاني بنفس اللي اتعلمه.</string>
+    <string name="tasks_empty">لسه مفيش مهام.</string>
+    <string name="tasks_again">تاني</string>
+    <string name="tasks_sent">اتبعتت لسيوفة.</string>
 </resources>

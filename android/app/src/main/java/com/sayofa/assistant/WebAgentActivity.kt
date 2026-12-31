@@ -205,11 +205,7 @@ class WebAgentActivity : Activity() {
         val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
         tasksView.text = recent.joinToString("\n") { r ->
             val when_ = fmt.format(java.util.Date(r.updatedAt))
-            val status = when (r.status) {
-                TaskRecord.DONE -> "✓"
-                TaskRecord.RUNNING -> "…"
-                else -> "✕"
-            }
+            val status = TaskStore.statusMark(r.status)
             "$status $when_  ${r.goal.take(48)}"
         }
     }

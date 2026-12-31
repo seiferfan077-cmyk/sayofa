@@ -564,4 +564,9 @@
     <string name="web_download_failed">The download of %1$s did not finish.</string>
     <string name="web_recent_tasks">Recent tasks</string>
     <string name="web_no_tasks_yet">No web tasks yet.</string>
+    <string name="tasks_title">Tasks</string>
+    <string name="tasks_lead">What ran, how it ended, and one tap to run it again with what was learned.</string>
+    <string name="tasks_empty">No tasks yet.</string>
+    <string name="tasks_again">Again</string>
+    <string name="tasks_sent">Sent to Sayofa.</string>
 </resources>

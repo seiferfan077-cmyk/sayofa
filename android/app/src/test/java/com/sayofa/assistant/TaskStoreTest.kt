@@ -88,4 +88,12 @@ class TaskStoreTest {
         assertTrue(back.goal.contains("افتح الموقع"))
         assertTrue(!back.goal.contains("\n"))
     }
+
+    @Test fun everyEndingHasItsOwnMark() {
+        assertEquals("✓", TaskStore.statusMark(TaskRecord.DONE))
+        assertEquals("…", TaskStore.statusMark(TaskRecord.RUNNING))
+        assertEquals("✕", TaskStore.statusMark(TaskRecord.STOPPED))
+        assertEquals("✕", TaskStore.statusMark(TaskRecord.FAILED))
+        assertEquals("✕", TaskStore.statusMark("something-else"))
+    }
 }

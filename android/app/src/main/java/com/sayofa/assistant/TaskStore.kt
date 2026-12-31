@@ -148,6 +148,13 @@ class TaskStore(private val file: File) {
     companion object {
         const val MAX = 40
 
+        /** One mark per ending, used by every screen that lists tasks. */
+        fun statusMark(status: String): String = when (status) {
+            TaskRecord.DONE -> "✓"
+            TaskRecord.RUNNING -> "…"
+            else -> "✕"
+        }
+
         fun of(ctx: Context): TaskStore = TaskStore(File(ctx.filesDir, "tasks.log"))
     }
 }
