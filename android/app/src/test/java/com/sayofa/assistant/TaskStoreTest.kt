@@ -96,4 +96,25 @@ class TaskStoreTest {
         assertEquals("✕", TaskStore.statusMark(TaskRecord.FAILED))
         assertEquals("✕", TaskStore.statusMark("something-else"))
     }
+
+    @Test fun aTaskThatDiedWithTheProcessIsClosedNotLeftRunning() {
+        val s = store("j.log")
+        val t = s.begin("مهمة طويلة", "phone", now = 1000L)
+        assertEquals(1, s.closeStale("the app stopped", now = 2000L))
+        val back = s.recent(1).first()
+        assertEquals(TaskRecord.STOPPED, back.status)
+        assertEquals("the app stopped", back.ending)
+        assertTrue(!back.open)
+        assertEquals(t.id, back.id)
+        // Nothing left to close on the second pass.
+        assertEquals(0, s.closeStale("again", now = 3000L))
+    }
+
+    @Test fun aHeartbeatKeepsALongTaskAlive() {
+        val s = store("k.log")
+        val t = s.begin("مهمة طويلة", "phone", now = 1000L)
+        s.heartbeat(t.id, now = 5000L)
+        assertEquals(5000L, s.recent(1).first().updatedAt)
+        assertTrue(s.recent(1).first().open)
+    }
 }

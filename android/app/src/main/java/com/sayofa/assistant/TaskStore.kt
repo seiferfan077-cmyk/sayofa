@@ -105,6 +105,34 @@ class TaskStore(private val file: File) {
         save(records)
     }
 
+    /** Marks a task as still alive, so a long task is not mistaken for a dead one. */
+    fun heartbeat(id: String, now: Long = System.currentTimeMillis()) {
+        val records = all().toMutableList()
+        val record = records.firstOrNull { it.id == id } ?: return
+        if (!record.open) return
+        record.updatedAt = now
+        save(records)
+    }
+
+    /**
+     * Closes tasks that were running when the app died. Called at start-up after the user was told about them:
+     * a task that is not running must never be shown as running.
+     */
+    fun closeStale(reason: String, now: Long = System.currentTimeMillis()): Int {
+        val records = all().toMutableList()
+        var closed = 0
+        records.forEach { r ->
+            if (r.open) {
+                r.status = TaskRecord.STOPPED
+                r.ending = reason.take(200)
+                r.updatedAt = now
+                closed++
+            }
+        }
+        if (closed > 0) save(records)
+        return closed
+    }
+
     fun finish(id: String, status: String, ending: String, now: Long = System.currentTimeMillis()) {
         val records = all().toMutableList()
         val record = records.firstOrNull { it.id == id } ?: return

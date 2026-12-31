@@ -576,4 +576,5 @@
     <string name="web_agent_back">I have the browser again.</string>
     <string name="web_cloud_time">Stopped: the cloud session reached its time limit and was closed.</string>
     <string name="web_site_memory">I remember this site from before (%1$s).</string>
+    <string name="task_stale_reason">the app stopped before this task finished</string>
 </resources>

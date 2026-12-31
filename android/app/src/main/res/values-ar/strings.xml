@@ -534,4 +534,5 @@
     <string name="web_agent_back">رجعت أشتغل على المتصفح.</string>
     <string name="web_cloud_time">وقفت: الجلسة السحابية وصلت حد الوقت واتقفلت.</string>
     <string name="web_site_memory">فاكر الموقع ده من قبل (%1$s).</string>
+    <string name="task_stale_reason">التطبيق وقف قبل ما المهمة تخلص</string>
 </resources>

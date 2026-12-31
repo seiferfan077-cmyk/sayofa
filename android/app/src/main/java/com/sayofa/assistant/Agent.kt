@@ -549,6 +549,12 @@ class Agent(private val svc: AgentService) {
                 announceStatus()
                 return true
             }
+            QuickCommand.ResumeTask -> {
+                val lost = runCatching { TaskStore.of(svc).unfinished() }.getOrNull() ?: return false
+                log("resume task: ${lost.goal}")
+                startTask(lost.goal, null)
+                return true
+            }
             QuickCommand.Logs -> {
                 // The user asks for the log so they can send it: open it, do not read it aloud.
                 runCatching {
@@ -1072,6 +1078,7 @@ class Agent(private val svc: AgentService) {
             lastLog = task.log.lastOrNull(),
         )
         val tLook = SystemClock.uptimeMillis()
+        taskRecordId?.let { id -> runCatching { TaskStore.of(svc).heartbeat(id) } }
         log("turn $n: looked in ${tLook - t0} ms (${obs.elements.size} elems, img=${obs.image != null}, som=${obs.somAnnotated}, thinking=$useThinking)")
 
         val lines = Channel<String>(Channel.UNLIMITED)
@@ -1145,6 +1152,7 @@ class Agent(private val svc: AgentService) {
                 }
                 if (tFirstAct == 0L) tFirstAct = SystemClock.uptimeMillis()
                 taskRecordId?.let { id -> runCatching { TaskStore.of(svc).step(id, cmd.raw) } }
+                taskRecordId?.let { id -> runCatching { TaskStore.of(svc).heartbeat(id) } }
                 val result = execute(cmd, current, task)
                 if (result != null) { end = result; break }
                 if (cmd.mutating) {
