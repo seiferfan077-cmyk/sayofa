@@ -197,10 +197,22 @@ class CloudBrowserSession(
                 val json = JSONObject(text)
                 sessionId = CloudBrowserApi.sessionIdFrom(json)
                 liveUrl = CloudBrowserApi.liveFrom(provider, json)
-                val ws = CloudBrowserApi.wsFrom(provider, json) ?: return@withContext false
+                val ws = CloudBrowserApi.wsFrom(provider, json)
+                if (ws == null) {
+                    // The provider made a session but gave no way to drive it: stop it now, do not leave it billing.
+                    stopSession()
+                    return@withContext false
+                }
                 val client = CdpClient(ws)
                 cdp = client
                 client.awaitOpen()
+                if (!client.isOpen) {
+                    L.w("Sayofa", "cloud browser socket did not open: stopping the session")
+                    client.close()
+                    cdp = null
+                    stopSession()
+                    return@withContext false
+                }
             }
             true
         }.getOrElse {
@@ -251,17 +263,31 @@ class CloudBrowserSession(
     override suspend fun close() {
         runCatching { cdp?.close() }
         cdp = null
+        stopSession()
+    }
+
+    /**
+     * Stops the cloud session. Tried twice: a stop that silently failed keeps charging the user's key, so it is
+     * worth one more request before giving up and writing it in the log.
+     */
+    private suspend fun stopSession() {
         val id = sessionId ?: return
         sessionId = null
         withContext(Dispatchers.IO) {
-            runCatching {
-                val req = Request.Builder()
-                    .url(CloudBrowserApi.stopUrl(provider, id))
-                    .header(CloudBrowserApi.authHeader(provider), apiKey)
-                    .method(CloudBrowserApi.stopMethod(provider), ByteArray(0).toRequestBody(JSON))
-                    .build()
-                http.newCall(req).execute().close()
+            var stopped = false
+            repeat(2) { attempt ->
+                if (stopped) return@repeat
+                stopped = runCatching {
+                    val req = Request.Builder()
+                        .url(CloudBrowserApi.stopUrl(provider, id))
+                        .header(CloudBrowserApi.authHeader(provider), apiKey)
+                        .method(CloudBrowserApi.stopMethod(provider), ByteArray(0).toRequestBody(JSON))
+                        .build()
+                    http.newCall(req).execute().use { it.isSuccessful }
+                }.getOrDefault(false)
+                if (!stopped && attempt == 0) kotlinx.coroutines.delay(400)
             }
+            if (!stopped) L.w("Sayofa", "cloud browser session $id could not be stopped; it will end by its own timeout")
         }
     }
 
@@ -286,12 +312,17 @@ class CdpClient(private val wsUrl: String) {
         .build()
 
     private var socket: WebSocket? = null
+    @Volatile private var opened = false
     private var nextId = 1
+
+    /** True only after the server accepted the connection: a socket object alone proves nothing. */
+    val isOpen: Boolean get() = opened
     private val waiting = ConcurrentHashMap<Int, (JSONObject?) -> Unit>()
 
     suspend fun awaitOpen() = suspendCancellableCoroutine<Unit> { cont ->
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                opened = true
                 if (cont.isActive) cont.resume(Unit)
             }
 
@@ -302,6 +333,7 @@ class CdpClient(private val wsUrl: String) {
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                opened = false
                 if (cont.isActive) cont.resume(Unit)
                 waiting.values.forEach { runCatching { it(null) } }
                 waiting.clear()
@@ -323,6 +355,7 @@ class CdpClient(private val wsUrl: String) {
     }
 
     fun close() {
+        opened = false
         runCatching { socket?.close(1000, "done") }
         socket = null
         waiting.clear()

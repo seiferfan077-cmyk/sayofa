@@ -280,7 +280,10 @@ class WebAgentActivity : Activity() {
         if (!key.isNullOrBlank()) {
             val provider = CloudBrowserProvider.of(prefs.cloudBrowserProvider)
             val cloud = CloudBrowserSession(provider, key)
+            // Hold it before connecting: if the screen closes while it is still opening, onDestroy can stop it.
+            session = cloud
             if (cloud.connect()) return cloud
+            session = null
             say(getString(R.string.web_cloud_failed))
         }
         return LocalWebSession(webView) { pageLoading = it }
