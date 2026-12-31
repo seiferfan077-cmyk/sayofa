@@ -569,6 +569,8 @@
     <string name="tasks_empty">No tasks yet.</string>
     <string name="tasks_again">Again</string>
     <string name="tasks_sent">Sent to Sayofa.</string>
+    <string name="tasks_no_session">Sayofa is not running right now, so nothing was sent. Start it, then tap again.</string>
+    <string name="resume_nothing">There is no unfinished task to pick up.</string>
     <string name="sites_title">Websites learned</string>
     <string name="sites_lead">What the browser learned on each site. The ✕ forgets it.</string>
     <string name="sites_empty">Nothing learned about a website yet.</string>

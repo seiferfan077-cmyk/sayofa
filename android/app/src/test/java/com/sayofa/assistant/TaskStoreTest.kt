@@ -1,6 +1,7 @@
 package com.sayofa.assistant
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -116,5 +117,16 @@ class TaskStoreTest {
         s.heartbeat(t.id, now = 5000L)
         assertEquals(5000L, s.recent(1).first().updatedAt)
         assertTrue(s.recent(1).first().open)
+    }
+
+    @Test fun twoTasksInTheSameMillisecondDoNotShareAnId() {
+        val s = store("same-ms.log")
+        val a = s.begin("مهمة أولى", "phone", now = 5000L)
+        val b = s.begin("مهمة تانية", "web-cloud", now = 5000L)
+        assertNotEquals(a.id, b.id)
+        s.finish(a.id, TaskRecord.DONE, "خلصت", now = 6000L)
+        val records = s.all()
+        assertEquals(TaskRecord.DONE, records.first { it.id == a.id }.status)
+        assertEquals(TaskRecord.RUNNING, records.first { it.id == b.id }.status)
     }
 }

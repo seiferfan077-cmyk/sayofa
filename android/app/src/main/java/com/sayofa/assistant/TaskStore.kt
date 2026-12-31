@@ -86,13 +86,22 @@ class TaskStore(private val file: File) {
         all().filter { it.open }.maxByOrNull { it.updatedAt }?.takeIf { now - it.updatedAt <= withinMs }
 
     fun begin(goal: String, environment: String, now: Long = System.currentTimeMillis()): TaskRecord {
+        val existing = all()
+        // Two tasks can start in the same millisecond (a night task and a spoken one): an id has to stay unique,
+        // or finishing one would edit the other.
+        var id = "t" + now.toString(36)
+        var n = 1
+        while (existing.any { it.id == id }) {
+            id = "t" + now.toString(36) + "-" + n
+            n++
+        }
         val record = TaskRecord(
-            id = "t" + now.toString(36),
+            id = id,
             goal = goal.trim().take(200),
             environment = environment,
             startedAt = now,
         )
-        save(all() + record)
+        save(existing + record)
         return record
     }
 

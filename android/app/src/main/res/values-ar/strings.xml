@@ -527,6 +527,8 @@
     <string name="tasks_empty">لسه مفيش مهام.</string>
     <string name="tasks_again">تاني</string>
     <string name="tasks_sent">اتبعتت لسيوفة.</string>
+    <string name="tasks_no_session">سيوفة مش شغال دلوقتي، فمفيش حاجة اتبعتت. شغّله وجرّب تاني.</string>
+    <string name="resume_nothing">مفيش مهمة ناقصة تكمّلها.</string>
     <string name="sites_title">مواقع اتعلمها</string>
     <string name="sites_lead">اللي المتصفح اتعلمه عن كل موقع. ✕ بينساه.</string>
     <string name="sites_empty">لسه اتعلمش حاجة عن أي موقع.</string>

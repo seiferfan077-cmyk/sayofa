@@ -2295,8 +2295,14 @@ class MainActivity : Activity() {
                     if (t.environment.startsWith("web")) {
                         startActivity(WebAgentActivity.intent(this@MainActivity, t.goal))
                     } else {
-                        AgentService.instance?.agent?.handle(t.goal)
-                        Toast.makeText(this@MainActivity, getString(R.string.tasks_sent), Toast.LENGTH_SHORT).show()
+                        val agent = AgentService.instance?.agent
+                        if (agent != null) {
+                            agent.handle(t.goal)
+                            Toast.makeText(this@MainActivity, getString(R.string.tasks_sent), Toast.LENGTH_SHORT).show()
+                        } else {
+                            // Nothing is listening: saying "sent" here would be a lie about work that never started.
+                            Toast.makeText(this@MainActivity, getString(R.string.tasks_no_session), Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
             })

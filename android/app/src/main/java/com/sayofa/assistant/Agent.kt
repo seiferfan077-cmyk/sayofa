@@ -550,7 +550,12 @@ class Agent(private val svc: AgentService) {
                 return true
             }
             QuickCommand.ResumeTask -> {
-                val lost = runCatching { TaskStore.of(svc).unfinished() }.getOrNull() ?: return false
+                val lost = runCatching { TaskStore.of(svc).unfinished() }.getOrNull()
+                if (lost == null) {
+                    // There is nothing to pick up: saying so is better than the request vanishing into the model.
+                    svc.overlay.agentText(uiRes.getString(R.string.resume_nothing), 4000)
+                    return true
+                }
                 log("resume task: ${lost.goal}")
                 startTask(lost.goal, null)
                 return true
