@@ -136,9 +136,11 @@ class NightService : Service() {
                 var line = getString(R.string.night_no_browser)
                 try {
                     if (session.connect()) {
+                        val earlier = NightPlan.carryOver(queue.all(), arabic)
                         val runner = WebRunner(
                             planner = planner,
-                            system = WebPrompt.system(arabic) + "\n\n" + MemoryBrief.forPrompt(),
+                            system = WebPrompt.system(arabic) + "\n\n" + MemoryBrief.forPrompt() +
+                                if (earlier.isEmpty()) "" else "\n\n" + earlier,
                             arabic = arabic,
                             words = ServiceWords(this),
                             say = {},
@@ -146,6 +148,9 @@ class NightService : Service() {
                             siteMemoryFor = { url -> runCatching { sites.forPrompt(url) }.getOrDefault("") },
                             rememberSite = { url, note -> runCatching { sites.remember(url, note) } },
                             startedAt = System.currentTimeMillis(),
+                            // A night task may need more steps than one done while the user watches, and it is
+                            // still bounded by the item ceiling below.
+                            maxTurns = NIGHT_TURNS,
                         )
                         val out = runner.run(item.goal, session, WebStart.firstUrl(item.goal))
                         state = if (out.done) NightItem.DONE else NightItem.STOPPED
@@ -252,6 +257,9 @@ class NightService : Service() {
         const val CHANNEL = "sayofa_night"
         const val NOTIF_ID = 42
         const val ACTION_STOP = "com.sayofa.assistant.NIGHT_STOP"
+        /** A night task gets more steps than a watched one: nobody is waiting, and the ceiling still holds. */
+        const val NIGHT_TURNS = 24
+
         /** One night task may not run past this: a session that hangs must not hold the phone awake all night. */
         const val ITEM_CEILING_MS = 12 * 60_000L
 

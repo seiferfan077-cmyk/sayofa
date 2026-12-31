@@ -2319,6 +2319,7 @@ class MainActivity : Activity() {
         }
         val queue = NightQueue.of(this)
         val items = runCatching { queue.all() }.getOrDefault(emptyList())
+        if (!isBatteryUnrestricted()) nightContainer.addView(mutedText(getString(R.string.night_battery_hint)), lp(bottom = 6))
         val plannerReady = runCatching { PlannerFactory.available(prefs) }.getOrDefault(false)
         if (!plannerReady) {
             nightContainer.addView(mutedText(getString(R.string.night_need_provider)))

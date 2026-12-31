@@ -201,6 +201,20 @@ object NightPlan {
     fun staleRunning(items: List<NightItem>, now: Long, ceilingMs: Long, graceMs: Long): NightItem? =
         items.firstOrNull { it.state == NightItem.RUNNING && now - it.startedAt > ceilingMs + graceMs }
 
+    /**
+     * What earlier tasks tonight did, as one small block for the next task's prompt. A queue that forgets its own
+     * results makes the user repeat themselves at 3am, which is the opposite of the point.
+     */
+    fun carryOver(items: List<NightItem>, arabic: Boolean, limit: Int = 3, chars: Int = 700): String {
+        val done = items.filter { it.endedAt > 0 && it.result.isNotBlank() }.sortedBy { it.endedAt }.takeLast(limit)
+        if (done.isEmpty()) return ""
+        val head = if (arabic) "اللي اتعمل قبل كده في نفس الليلة:" else "Earlier tonight:"
+        return buildString {
+            append(head).append('\n')
+            done.forEach { append("- ").append(it.goal.take(60)).append(" → ").append(it.result.take(120)).append('\n') }
+        }.take(chars)
+    }
+
     /** A key the provider refuses is not a task failure: the rest of the night cannot run either. */
     fun rejectedKey(code: Int): Boolean = code == 401 || code == 403
 

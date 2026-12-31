@@ -70,4 +70,25 @@ class NightPlanTest {
         assertFalse(NightPlan.rejectedKey(429))
         assertFalse(NightPlan.rejectedKey(0))
     }
+
+    @Test fun earlierTasksTonightAreContextForTheNextOne() {
+        val done = NightItem("n1", "أرخص لابتوب", NightItem.DONE, addedAt = 1000L, endedAt = 2000L, result = "12 ألف من نون")
+        val failed = NightItem("n2", "ميعاد التسليم", NightItem.FAILED, addedAt = 1000L, endedAt = 3000L, result = "الصفحة مش فتحت")
+        val waiting = NightItem("n3", "قارن", NightItem.QUEUED, addedAt = 1000L)
+        val block = NightPlan.carryOver(listOf(done, failed, waiting), arabic = true)
+        assertTrue(block.contains("أرخص لابتوب"))
+        assertTrue(block.contains("12 ألف من نون"))
+        assertTrue(block.contains("الصفحة مش فتحت"))
+        assertFalse(block.contains("قارن"))
+        assertEquals("", NightPlan.carryOver(listOf(waiting), arabic = true))
+    }
+
+    @Test fun theCarryOverStaysSmall() {
+        val many = (1..10).map {
+            NightItem("n$it", "مهمة $it", NightItem.DONE, addedAt = 1000L, endedAt = 1000L + it, result = "نتيجة طويلة ".repeat(20))
+        }
+        val block = NightPlan.carryOver(many, arabic = true, limit = 3, chars = 400)
+        assertTrue(block.length <= 400)
+        assertEquals(3, block.lines().count { it.startsWith("- ") })
+    }
 }
