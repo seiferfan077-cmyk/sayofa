@@ -201,6 +201,9 @@ object NightPlan {
     fun staleRunning(items: List<NightItem>, now: Long, ceilingMs: Long, graceMs: Long): NightItem? =
         items.firstOrNull { it.state == NightItem.RUNNING && now - it.startedAt > ceilingMs + graceMs }
 
+    /** A key the provider refuses is not a task failure: the rest of the night cannot run either. */
+    fun rejectedKey(code: Int): Boolean = code == 401 || code == 403
+
     /**
      * Whether to pick the night back up: there is work waiting, there is a browser to run it on, and the user asked
      * for a night run that has not finished. A queue the user never started is not a queue we run on our own.

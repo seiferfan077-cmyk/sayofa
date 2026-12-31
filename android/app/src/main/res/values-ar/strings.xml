@@ -552,6 +552,7 @@
     <string name="night_report_title">تقرير الليل</string>
     <string name="night_no_browser">المتصفح السحابي مفتحش، فالمهمة دي ما اشتغلتش.</string>
     <string name="night_stopped">مشوار الليل وقف.</string>
+    <string name="night_key_rejected_rest">المفتاح اترفض، فالمهمة دي ما اشتغلتش.</string>
     <string name="night_stopped_by_user">إنت وقّفتها، فالمهمة دي اتكتبت «وقفت».</string>
     <string name="night_stop">وقّف</string>
     <string name="notif_channel_night">مهام الليل</string>

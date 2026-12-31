@@ -19,6 +19,16 @@ import kotlinx.coroutines.launch
 
 /** Builds the same planner the app uses, wherever the work is started from: a screen, or a night run. */
 object PlannerFactory {
+
+    /** Whether a key exists at all, without building a client just to look at it. */
+    fun available(prefs: Prefs): Boolean = when (prefs.provider) {
+        "openrouter" -> !prefs.openrouterKey.isNullOrBlank()
+        "deepseek" -> !prefs.deepseekKey.isNullOrBlank()
+        "chatgpt" -> prefs.chatGptSignedIn
+        "claude" -> prefs.bridgeUrl.isNotBlank()
+        else -> !prefs.geminiKey.isNullOrBlank() || !prefs.deepseekKey.isNullOrBlank()
+    }
+
     fun of(prefs: Prefs): Planner? = when (prefs.provider) {
         "openrouter" -> prefs.openrouterKey?.let { OpenRouterPlanner(it, prefs.openrouterModel) }
         "deepseek" -> prefs.deepseekKey?.let { DeepSeekPlanner(it, prefs.deepseekModel) }
@@ -155,6 +165,14 @@ class NightService : Service() {
                     if (lock?.isHeld == true) lock.release()
                 }
                 queue.finish(item.id, state, line)
+                if (state == NightItem.FAILED && NightPlan.rejectedKey(session.lastError)) {
+                    // The key itself is the problem: failing every remaining task one by one would just repeat it.
+                    queue.pending().forEach { rest ->
+                        queue.finish(rest.id, NightItem.FAILED, getString(R.string.night_key_rejected_rest))
+                    }
+                    notify(getString(R.string.night_report_title), line, ongoing = false)
+                    break
+                }
                 recordId?.let { id ->
                     runCatching {
                         store.finish(
@@ -170,7 +188,11 @@ class NightService : Service() {
                 }
             }
             val report = queue.report(arabic, since = startedAt)
-            if (report.isNotEmpty()) notify(getString(R.string.night_report_title), report)
+            if (report.isNotEmpty()) {
+                // The run is over: the ongoing notification goes, and what is left is a normal report to read.
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                notify(getString(R.string.night_report_title), report, ongoing = false)
+            }
             // Nothing left to run: the timer goes away and the night is no longer armed.
             if (queue.pending().isEmpty()) {
                 Prefs(this).nightArmed = false
@@ -198,7 +220,7 @@ class NightService : Service() {
         )
     }
 
-    private fun notification(title: String, text: String): Notification {
+    private fun notification(title: String, text: String, ongoing: Boolean = true): Notification {
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -215,13 +237,14 @@ class NightService : Service() {
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, getString(R.string.night_stop), stop).build())
-            .setOngoing(true)
+            .setOngoing(ongoing)
+            .setAutoCancel(!ongoing)
             .build()
     }
 
-    private fun notify(title: String, text: String) {
+    private fun notify(title: String, text: String, ongoing: Boolean = true) {
         runCatching {
-            getSystemService(NotificationManager::class.java)?.notify(NOTIF_ID, notification(title, text))
+            getSystemService(NotificationManager::class.java)?.notify(NOTIF_ID, notification(title, text, ongoing))
         }
     }
 

@@ -594,6 +594,7 @@
     <string name="night_report_title">Night report</string>
     <string name="night_no_browser">The cloud browser did not open, so this one did not run.</string>
     <string name="night_stopped">The night run stopped.</string>
+    <string name="night_key_rejected_rest">The key was refused, so this one did not run.</string>
     <string name="night_stopped_by_user">You stopped it, so this one is written down as stopped.</string>
     <string name="night_stop">Stop</string>
     <string name="notif_channel_night">Night tasks</string>

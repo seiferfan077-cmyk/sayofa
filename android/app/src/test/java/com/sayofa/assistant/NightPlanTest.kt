@@ -62,4 +62,12 @@ class NightPlanTest {
         val items = listOf(item(NightItem.RUNNING, startedAt = now - ceiling - grace - 1000L), item(NightItem.QUEUED, goal = "تانية"))
         assertTrue(NightPlan.shouldRun(items, "key", armed = true, now = now, ceilingMs = ceiling, graceMs = grace))
     }
+
+    @Test fun aRefusedKeyEndsTheWholeNight() {
+        assertTrue(NightPlan.rejectedKey(401))
+        assertTrue(NightPlan.rejectedKey(403))
+        assertFalse(NightPlan.rejectedKey(500))
+        assertFalse(NightPlan.rejectedKey(429))
+        assertFalse(NightPlan.rejectedKey(0))
+    }
 }

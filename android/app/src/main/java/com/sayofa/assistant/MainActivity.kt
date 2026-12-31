@@ -2278,7 +2278,9 @@ class MainActivity : Activity() {
                 setPadding(0, dp(5f), 0, dp(5f))
             }
             row.addView(TextView(this).apply {
-                text = "${TaskStore.statusMark(t.status)} ${fmt.format(java.util.Date(t.updatedAt))}  ${t.goal.take(46)}"
+                val ending = (if (t.ending.isNotBlank()) t.ending else t.lastNote).take(70)
+                text = "${TaskStore.statusMark(t.status)} ${fmt.format(java.util.Date(t.updatedAt))}  ${t.goal.take(46)}" +
+                    if (ending.isBlank()) "" else "\n$ending"
                 textSize = 12.5f
                 setTextColor(textPrimary)
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
@@ -2317,6 +2319,11 @@ class MainActivity : Activity() {
         }
         val queue = NightQueue.of(this)
         val items = runCatching { queue.all() }.getOrDefault(emptyList())
+        val plannerReady = runCatching { PlannerFactory.available(prefs) }.getOrDefault(false)
+        if (!plannerReady) {
+            nightContainer.addView(mutedText(getString(R.string.night_need_provider)))
+            if (items.none { it.state == NightItem.QUEUED || it.state == NightItem.RUNNING }) return
+        }
         val waiting = items.count { it.state == NightItem.QUEUED }
         val runningItem = items.firstOrNull { it.state == NightItem.RUNNING }
         if (runningItem != null) nightContainer.addView(mutedText(getString(R.string.night_now, runningItem.goal.take(50))), lp(bottom = 4))
