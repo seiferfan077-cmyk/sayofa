@@ -527,6 +527,12 @@
     <string name="tasks_empty">لسه مفيش مهام.</string>
     <string name="tasks_again">تاني</string>
     <string name="tasks_sent">اتبعتت لسيوفة.</string>
+    <string name="sites_title">مواقع اتعلمها</string>
+    <string name="sites_lead">اللي المتصفح اتعلمه عن كل موقع. ✕ بينساه.</string>
+    <string name="sites_empty">لسه اتعلمش حاجة عن أي موقع.</string>
+    <string name="sites_clear_all">انسى الكل</string>
+    <string name="sites_cleared">اتنسى.</string>
+    <string name="sites_row_fmt">%1$s · عدد %2$d · %3$s</string>
     <string name="web_watch">شاهد المتصفح</string>
     <string name="web_take_control">خد التحكم</string>
     <string name="web_give_back">رجّعلي التحكم</string>

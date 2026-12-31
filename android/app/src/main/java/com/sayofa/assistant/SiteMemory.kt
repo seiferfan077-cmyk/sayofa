@@ -26,6 +26,20 @@ class SiteMemory(private val file: File) {
         return cleanedHost
     }
 
+    /**
+     * The site a host belongs to: "m.amazon.eg" and "www.amazon.eg" are the same shop.
+     * A country code behind a generic label (co.uk, com.eg, com.sa) is one suffix, not two.
+     */
+    fun baseOf(host: String): String {
+        val parts = host.lowercase().split('.').filter { it.isNotEmpty() }
+        if (parts.size <= 2) return parts.joinToString(".")
+        val tld = parts.last()
+        val beforeTld = parts[parts.size - 2]
+        val twoPart = tld.length == 2 && beforeTld in GENERIC_LABELS
+        val take = if (twoPart) 3 else 2
+        return parts.takeLast(take).joinToString(".")
+    }
+
     fun all(): List<Triple<String, String, Long>> = runCatching {
         if (!file.isFile) return emptyList()
         file.readLines().mapNotNull { line ->
@@ -41,7 +55,27 @@ class SiteMemory(private val file: File) {
     fun notesFor(url: String, limit: Int = 3): List<String> {
         val host = hostOf(url)
         if (host.isEmpty()) return emptyList()
-        return all().filter { it.first == host }.sortedByDescending { it.third }.take(limit).map { it.second }
+        val all = all()
+        val exact = all.filter { it.first == host }
+        // A note learned on m.amazon.eg is still worth reading on www.amazon.eg, but the exact host wins.
+        val same = if (exact.isNotEmpty()) exact else {
+            val base = baseOf(host)
+            all.filter { baseOf(it.first) == base }
+        }
+        return same.sortedByDescending { it.third }.take(limit).map { it.second }
+    }
+
+    /** Every host that has something remembered, with how much and how recent. For the settings list. */
+    fun summary(): List<Triple<String, Int, Long>> = all()
+        .groupBy { it.first }
+        .map { (host, rows) -> Triple(host, rows.size, rows.maxOf { it.third }) }
+        .sortedByDescending { it.third }
+
+    /** Forget one site completely: what happened there is dropped, not hidden. */
+    fun forget(host: String) {
+        val key = host.trim().lowercase()
+        if (key.isEmpty()) return
+        write(all().filterNot { it.first == key })
     }
 
     /** What goes into the prompt before a web task: how the last tasks on this site went. */
@@ -55,20 +89,37 @@ class SiteMemory(private val file: File) {
         val host = hostOf(url)
         val clean = note.replace('|', '/').replace('\n', ' ').trim().take(160)
         if (host.isEmpty() || clean.isEmpty()) return
-        val kept = all().filterNot { it.first == host && it.second == clean }
+        val withoutOld = all().filterNot { it.first == host && it.second == clean }
             .plus(Triple(host, clean, now))
             .sortedBy { it.third }
-            .takeLast(MAX)
-        runCatching {
-            file.parentFile?.mkdirs()
-            file.writeText(kept.joinToString("\n") { "${it.first}|${it.second}|${it.third}" })
-        }
+        // One busy site must not push every other site out of the memory.
+        val perHost = withoutOld.groupBy { it.first }
+            .flatMap { (_, rows) -> rows.takeLast(PER_HOST) }
+            .sortedBy { it.third }
+        write(perHost.takeLast(MAX))
     }
+
+    private fun write(rows: List<Triple<String, String, Long>>) = runCatching {
+        if (rows.isEmpty()) {
+            file.delete()
+            return@runCatching
+        }
+        file.parentFile?.mkdirs()
+        file.writeText(rows.joinToString("\n") { "${it.first}|${it.second}|${it.third}" })
+    }.let { }
 
     fun clear() = runCatching { file.delete() }.let { }
 
     companion object {
         const val MAX = 80
+
+        /** Notes kept per site, newest last. */
+        const val PER_HOST = 8
+
+        /** Labels that a country code hangs off to make one suffix: co.uk, com.eg, net.sa. */
+        private val GENERIC_LABELS = setOf(
+            "co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go", "mil", "sch", "ltd", "plc",
+        )
 
         fun of(ctx: Context): SiteMemory = SiteMemory(File(ctx.filesDir, "sites.log"))
     }

@@ -115,6 +115,7 @@ class MainActivity : Activity() {
     private lateinit var ttsExtra: LinearLayout
     private lateinit var macrosContainer: LinearLayout
     private lateinit var tasksContainer: LinearLayout
+    private lateinit var sitesContainer: LinearLayout
     private lateinit var notesContainer: LinearLayout
     private lateinit var advancedBody: LinearLayout
     private lateinit var advancedToggle: TextView
@@ -594,6 +595,26 @@ class MainActivity : Activity() {
         tasksCard.addView(mutedText(getString(R.string.tasks_lead)), lp(bottom = 8))
         tasksContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         tasksCard.addView(tasksContainer)
+        // What was learned about websites, shown and deletable: memory the user cannot see is memory they cannot trust.
+        tasksCard.addView(divider(), lp(top = 10))
+        val sitesHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        sitesHead.addView(rowLabel(getString(R.string.sites_title)), LinearLayout.LayoutParams(0, -2, 1f))
+        sitesHead.addView(TextView(this).apply {
+            text = getString(R.string.sites_clear_all)
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(accentRed)
+            setPadding(dp(8f), dp(6f), dp(2f), dp(6f))
+            setOnClickListener {
+                SiteMemory.of(this@MainActivity).clear()
+                renderSites()
+                Toast.makeText(this@MainActivity, getString(R.string.sites_cleared), Toast.LENGTH_SHORT).show()
+            }
+        })
+        tasksCard.addView(sitesHead, lp(top = 8, bottom = 2))
+        tasksCard.addView(mutedText(getString(R.string.sites_lead)), lp(bottom = 6))
+        sitesContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tasksCard.addView(sitesContainer)
         advancedBody.addView(tasksCard)
 
         settingsPage.addView(advancedBody)
@@ -904,6 +925,7 @@ class MainActivity : Activity() {
         renderPermissions()
         renderMemory()
         renderTasks()
+        renderSites()
     }
 
     private fun renderAppLanguageControls() {
@@ -2245,6 +2267,46 @@ class MainActivity : Activity() {
                 }
             })
             tasksContainer.addView(row)
+        }
+    }
+
+    /** Every website the browser learned something about, newest first, each one deletable. */
+    private fun renderSites() {
+        if (!::sitesContainer.isInitialized) return
+        sitesContainer.removeAllViews()
+        val siteMemory = SiteMemory.of(this)
+        val sites = runCatching { siteMemory.summary() }.getOrDefault(emptyList())
+        if (sites.isEmpty()) {
+            sitesContainer.addView(mutedText(getString(R.string.sites_empty)))
+            return
+        }
+        val byHost = runCatching { siteMemory.all().groupBy { it.first } }.getOrDefault(emptyMap())
+        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+        sites.take(5).forEach { (host, count, last) ->
+            val newest = byHost[host]?.maxByOrNull { it.third }?.second.orEmpty()
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(4f), 0, dp(4f))
+            }
+            row.addView(TextView(this).apply {
+                text = getString(R.string.sites_row_fmt, host, count, fmt.format(java.util.Date(last))) +
+                    if (newest.isEmpty()) "" else "\n$newest"
+                textSize = 12.5f
+                setTextColor(textPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            row.addView(TextView(this).apply {
+                text = "✕"
+                textSize = 13f
+                setTextColor(accentRed)
+                setPaddingRelative(dp(8f), dp(2f), dp(4f), dp(2f))
+                setOnClickListener {
+                    siteMemory.forget(host)
+                    renderSites()
+                }
+            })
+            sitesContainer.addView(row)
         }
     }
 
