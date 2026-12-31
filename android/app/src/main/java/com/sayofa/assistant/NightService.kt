@@ -125,73 +125,43 @@ class NightService : Service() {
         val store = TaskStore.of(this)
         val sites = SiteMemory.of(this)
         try {
-            while (true) {
-                val item = queue.startNext() ?: break
-                NightKick.schedule(this, hasWork = true)
-                lock?.acquire(ITEM_CEILING_MS)
-                notify(getString(R.string.night_running, item.goal.take(60)), queue.report(arabic, startedAt, lines = 1))
-                val recordId = runCatching { store.begin(item.goal, "web-cloud").id }.getOrNull()
-                val session = CloudBrowserSession(CloudBrowserProvider.of(prefs.cloudBrowserProvider), key)
-                var state = NightItem.FAILED
-                var line = getString(R.string.night_no_browser)
-                try {
-                    if (session.connect()) {
-                        val earlier = NightPlan.carryOver(queue.all(), arabic)
-                        val runner = WebRunner(
-                            planner = planner,
-                            system = WebPrompt.system(arabic) + "\n\n" + MemoryBrief.forPrompt() +
-                                if (earlier.isEmpty()) "" else "\n\n" + earlier,
-                            arabic = arabic,
-                            words = ServiceWords(this),
-                            say = {},
-                            onStep = { step -> recordId?.let { id -> runCatching { store.step(id, step) } } },
-                            siteMemoryFor = { url -> runCatching { sites.forPrompt(url) }.getOrDefault("") },
-                            rememberSite = { url, note -> runCatching { sites.remember(url, note) } },
-                            startedAt = System.currentTimeMillis(),
-                            // A night task may need more steps than one done while the user watches, and it is
-                            // still bounded by the item ceiling below.
-                            maxTurns = NIGHT_TURNS,
-                        )
-                        val out = runner.run(item.goal, session, WebStart.firstUrl(item.goal))
-                        state = if (out.done) NightItem.DONE else NightItem.STOPPED
-                        line = out.line
+            val run = NightRun(
+                queue = queue,
+                planner = planner,
+                arabic = arabic,
+                words = ServiceWords(this),
+                browserFor = { item ->
+                    lock?.acquire(ITEM_CEILING_MS)
+                    notify(getString(R.string.night_running, item.goal.take(60)), queue.report(arabic, startedAt, lines = 1))
+                    NightKick.schedule(this, hasWork = true)
+                    val cloud = CloudBrowserSession(CloudBrowserProvider.of(prefs.cloudBrowserProvider), key)
+                    object : NightBrowser {
+                        override suspend fun open(): Boolean = cloud.connect()
+                        override val failureCode: Int get() = cloud.lastError
+                        override val session: BrowserSession get() = cloud
+                        override suspend fun close() {
+                            // The session is closed and the phone is let go together: one without the other either
+                            // keeps billing or keeps the CPU awake for nothing.
+                            runCatching { cloud.close() }
+                            if (lock?.isHeld == true) lock.release()
+                        }
                     }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    state = NightItem.FAILED
-                    line = e.message ?: e.javaClass.simpleName
-                } finally {
-                    if (state == NightItem.FAILED && line == getString(R.string.night_no_browser)) {
-                        // Say which refusal it was: a rejected key is something the user can fix tonight.
-                        line = CloudBrowserApi.failureText(session.lastError, arabic)
-                    }
-                    runCatching { session.close() }
-                    if (lock?.isHeld == true) lock.release()
-                }
-                queue.finish(item.id, state, line)
-                if (state == NightItem.FAILED && NightPlan.rejectedKey(session.lastError)) {
-                    // The key itself is the problem: failing every remaining task one by one would just repeat it.
-                    queue.pending().forEach { rest ->
-                        queue.finish(rest.id, NightItem.FAILED, getString(R.string.night_key_rejected_rest))
-                    }
-                    notify(getString(R.string.night_report_title), line, ongoing = false)
-                    break
-                }
-                recordId?.let { id ->
-                    runCatching {
-                        store.finish(
-                            id,
-                            when (state) {
-                                NightItem.DONE -> TaskRecord.DONE
-                                NightItem.FAILED -> TaskRecord.FAILED
-                                else -> TaskRecord.STOPPED
-                            },
-                            line,
-                        )
-                    }
-                }
-            }
+                },
+                systemFor = { _ ->
+                    val earlier = NightPlan.carryOver(queue.all(), arabic)
+                    WebPrompt.system(arabic) + "\n\n" + MemoryBrief.forPrompt() +
+                        if (earlier.isEmpty()) "" else "\n\n" + earlier
+                },
+                siteMemoryFor = { url -> runCatching { sites.forPrompt(url) }.getOrDefault("") },
+                rememberSite = { url, note -> runCatching { sites.remember(url, note) } },
+                keyRefusedLine = { getString(R.string.night_key_rejected_rest) },
+                hooks = NightRun.Hooks(
+                    begin = { goal -> runCatching { store.begin(goal, "web-cloud").id }.getOrNull() },
+                    step = { id, step -> runCatching { store.step(id, step) } },
+                    finish = { id, status, line -> runCatching { store.finish(id, status, line) } },
+                ),
+            )
+            run.run()
             val report = queue.report(arabic, since = startedAt)
             if (report.isNotEmpty()) {
                 // The run is over: the ongoing notification goes, and what is left is a normal report to read.
@@ -257,9 +227,6 @@ class NightService : Service() {
         const val CHANNEL = "sayofa_night"
         const val NOTIF_ID = 42
         const val ACTION_STOP = "com.sayofa.assistant.NIGHT_STOP"
-        /** A night task gets more steps than a watched one: nobody is waiting, and the ceiling still holds. */
-        const val NIGHT_TURNS = 24
-
         /** One night task may not run past this: a session that hangs must not hold the phone awake all night. */
         const val ITEM_CEILING_MS = 12 * 60_000L
 
