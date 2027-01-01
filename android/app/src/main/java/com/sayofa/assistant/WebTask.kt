@@ -23,6 +23,12 @@ class WebPage(
         append("URL: ").append(url.ifEmpty { "-" }).append('\n')
         append("TITLE: ").append(title.ifEmpty { "-" }).append('\n')
         if (text.isNotBlank()) append("TEXT: ").append(text.take(900).replace('\n', ' ')).append('\n')
+        val numbers = PageDigest.numbers(text)
+        if (numbers.isNotEmpty()) {
+            append("NUMBERS: ")
+            append(numbers.joinToString(" | ") { Observation.quote(it) })
+            append('\n')
+        }
         append("ELEMENTS:\n")
         elements.take(limit).forEach { e ->
             append('#').append(e.id).append(' ').append(e.role)
@@ -60,7 +66,7 @@ class WebPage(
             return WebPage(
                 url = obj.optString("url").take(300),
                 title = obj.optString("title").take(160),
-                text = obj.optString("text").take(1200),
+                text = obj.optString("text").take(3000),
                 elements = elements,
                 unreadableFrames = obj.optInt("frames", 0),
             )
@@ -105,7 +111,7 @@ object WebScripts {
               } catch(x) { hiddenFrames++; }
             }
             var body=document.body?document.body.innerText:'';
-            return JSON.stringify({url:location.href,title:document.title,text:(body||'').slice(0,1200),frames:hiddenFrames,elements:out});
+            return JSON.stringify({url:location.href,title:document.title,text:(body||'').slice(0,3000),frames:hiddenFrames,elements:out});
           } catch(err) { return JSON.stringify({url:location.href,title:document.title,text:'',elements:[]}); }
         })()
     """.trimIndent()
@@ -278,5 +284,37 @@ object WebStart {
         val site = SITE.find(task)?.value
         return if (site != null) WebSteps.normalizeUrl(site)
         else "https://duckduckgo.com/?q=" + java.net.URLEncoder.encode(task, "UTF-8")
+    }
+}
+
+/**
+ * The numbers a page shows, with the words around them.
+ *
+ * A shop's price is rarely in the first lines of the text, and a model reading only the opening paragraph answers
+ * "I could not find a price" about a page that says the price twice. These are the snippets around the digits:
+ * short, quoted, and only from what the page actually says.
+ */
+object PageDigest {
+
+    /** Latin digits, Arabic-Indic (٠-٩) and Persian (۰-۹), with the separators people write between them. */
+    private const val DIGIT = "[0-9\\u0660-\\u0669\\u06F0-\\u06F9]"
+    private val NUMBER = Regex("$DIGIT[$DIGIT.,:\\u066b\\u066c]*$DIGIT|$DIGIT")
+
+    /** Up to [max] snippets, each with [width] characters of context on both sides of the number. */
+    fun numbers(text: String, max: Int = 5, width: Int = 45): List<String> {
+        if (text.isBlank()) return emptyList()
+        val flat = text.replace('\n', ' ').replace('\u00a0', ' ').replace(Regex("\\s+"), " ")
+        val out = LinkedHashSet<String>()
+        for (match in NUMBER.findAll(flat)) {
+            val start = (match.range.first - width).coerceAtLeast(0)
+            val end = (match.range.last + width).coerceAtMost(flat.length - 1)
+            val snippet = flat.substring(start, end + 1).trim()
+            if (snippet.length < 3) continue
+            if (out.size >= max) break
+            // A snippet already covered by one we kept adds nothing.
+            if (out.any { it.contains(snippet) || snippet.contains(it) }) continue
+            out += snippet
+        }
+        return out.toList()
     }
 }
