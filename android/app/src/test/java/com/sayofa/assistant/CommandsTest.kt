@@ -115,4 +115,14 @@ class CommandsTest {
         assertNull(Grammar.parse("call +962791234567 and tell him hi"))
         assertNull(Grammar.parse("appsearch Almosafer"))
     }
+
+    @Test
+    fun theNightIsReachableByVoice() {
+        assertEquals(QuickCommand.StartNight, QuickCommandMatcher.match("ابدأ الليل"))
+        assertEquals(QuickCommand.StartNight, QuickCommandMatcher.match("start tonight"))
+        assertEquals(QuickCommand.NightReport, QuickCommandMatcher.match("تقرير الليل"))
+        assertEquals(QuickCommand.NightReport, QuickCommandMatcher.match("what did you do last night"))
+        // A task that merely mentions the night is not the command.
+        assertNull(QuickCommandMatcher.match("open the night mode in WhatsApp and send a message"))
+    }
 }

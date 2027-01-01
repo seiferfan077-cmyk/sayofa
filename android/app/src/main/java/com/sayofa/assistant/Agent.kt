@@ -560,6 +560,26 @@ class Agent(private val svc: AgentService) {
                 startTask(lost.goal, null)
                 return true
             }
+            QuickCommand.StartNight -> {
+                val key = runCatching { prefs.cloudBrowserKey?.trim().orEmpty() }.getOrDefault("")
+                val waiting = runCatching { NightQueue.of(svc).pending().size }.getOrDefault(0)
+                when {
+                    key.isEmpty() -> svc.overlay.agentText(uiRes.getString(R.string.night_need_key), 6000)
+                    waiting == 0 -> svc.overlay.agentText(uiRes.getString(R.string.night_empty), 5000)
+                    !PlannerFactory.available(prefs) -> svc.overlay.agentText(uiRes.getString(R.string.night_need_provider), 6000)
+                    else -> {
+                        NightService.start(svc)
+                        svc.overlay.agentText(uiRes.getString(R.string.night_started), 5000)
+                    }
+                }
+                return true
+            }
+            QuickCommand.NightReport -> {
+                val arabic = prefs.languageMode != "en"
+                val report = runCatching { NightQueue.of(svc).report(arabic) }.getOrDefault("")
+                svc.overlay.agentText(report.ifBlank { uiRes.getString(R.string.night_nothing_yet) }, 8000)
+                return true
+            }
             QuickCommand.Logs -> {
                 // The user asks for the log so they can send it: open it, do not read it aloud.
                 runCatching {

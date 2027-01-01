@@ -19,6 +19,8 @@ sealed interface QuickCommand {
     data object Status : QuickCommand
     data object Logs : QuickCommand
     data object ResumeTask : QuickCommand
+    data object StartNight : QuickCommand
+    data object NightReport : QuickCommand
     data class SplitApps(val firstApp: String, val secondApp: String) : QuickCommand
 }
 
@@ -83,6 +85,14 @@ object QuickCommandMatcher {
             "the log", "logs", "open the log", "show the log", "show me the log", "diagnostics",
             "diagnostic log", "the diagnostics",
             "سجل التشخيص", "اللوج", "لوج", "اللوجات", "التشخيص", "سجل الاخطاء", "افتح اللوج",
+        ),
+        QuickCommand.StartNight to setOf(
+            "start the night", "start tonight", "run tonight's tasks", "start the night tasks",
+            "ابدأ الليل", "ابدا الليل", "شغل مهام الليل", "شغّل مهام الليل", "ابدأ مهام الليل", "ابدا مهام الليل",
+        ),
+        QuickCommand.NightReport to setOf(
+            "night report", "what did you do last night", "what happened last night", "how was the night",
+            "تقرير الليل", "عملت ايه بالليل", "عملت إيه بالليل", "إيه اللي حصل بالليل", "ايه اللي حصل بالليل",
         ),
         QuickCommand.Status to setOf(
             "what are you doing", "what did you do", "what did you search for",
