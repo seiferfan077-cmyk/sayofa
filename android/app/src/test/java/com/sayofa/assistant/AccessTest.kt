@@ -64,4 +64,13 @@ class AccessTest {
         val raw = "com.miui.securitycenter/.Something:$pkg/.AgentService:com.other/.Thing"
         assertTrue(Access.listedIn(raw, pkg, cls))
     }
+
+    @Test fun aBareClassNameWithoutADotIsFound() {
+        assertTrue(Access.listedIn("$pkg/AgentService", pkg, cls))
+    }
+
+    @Test fun emptyEntriesInTheColonListAreIgnored() {
+        assertTrue(Access.listedIn("::$pkg/.AgentService::", pkg, cls))
+        assertTrue(Access.listedIn("$pkg/.AgentService:", pkg, cls))
+    }
 }
