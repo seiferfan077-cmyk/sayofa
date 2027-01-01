@@ -88,9 +88,9 @@ class WebRunnerTest {
         override fun noPage() = "no page"
         override fun cloudTime() = "cloud time is up"
         override fun cloudFailed() = "cloud failed"
-        override fun maxTurns() = "too many turns"
+        override fun maxTurns(host: String) = if (host.isEmpty()) "too many turns" else "too many turns $host"
         override fun stoppedReason(reason: String) = "stopped: $reason"
-        override fun noStep() = "no step"
+        override fun noStep(host: String) = if (host.isEmpty()) "no step" else "no step $host"
         override fun failed(message: String) = "failed: $message"
         override fun reviewStart(count: Int) = "review with $count"
         override fun cancelled() = "cancelled"
@@ -167,7 +167,7 @@ class WebRunnerTest {
         val planner = FakePlanner(mutableListOf("scroll down", "scroll down", "scroll down", "scroll down"))
         val out = runner(planner, maxTurns = 3).run("دوّر", browser, "https://a.com/")
         assertFalse(out.done)
-        assertEquals("too many turns", out.reason)
+        assertEquals("too many turns a.com", out.reason)
         assertEquals(3, planner.asks.size)
     }
 
@@ -175,7 +175,7 @@ class WebRunnerTest {
         val browser = FakeBrowser().apply { show(page("https://a.com/", "hello")) }
         val planner = FakePlanner(mutableListOf("", ""))
         val out = runner(planner).run("دوّر", browser, "https://a.com/")
-        assertEquals("no step", out.reason)
+        assertEquals("no step a.com", out.reason)
         assertEquals(2, planner.asks.size)
     }
 
@@ -290,5 +290,16 @@ class WebRunnerTest {
         assertTrue(planner.asks[2].contains("TURNS LEFT: 3"))
         assertTrue(planner.asks[3].contains("TURNS LEFT: 2"))
         assertTrue(planner.asks[5].contains("TURNS LEFT: this is the last turn"))
+    }
+
+    @Test fun aStopAtTheStepLimitNamesTheSiteAndIsRemembered() = runBlocking {
+        val browser = FakeBrowser().apply { show(page("https://www.noon.com/eg/", "hello there")) }
+        val planner = FakePlanner(MutableList(3) { "scroll down" })
+        val remembered = ArrayList<String>()
+        val out = runner(planner, remembered = remembered, maxTurns = 3)
+            .run("دوّر", browser, "https://www.noon.com/eg/")
+        assertFalse(out.done)
+        assertEquals("too many turns noon.com", out.reason)
+        assertTrue(remembered.any { it.contains("stopped: the step limit was reached") })
     }
 }

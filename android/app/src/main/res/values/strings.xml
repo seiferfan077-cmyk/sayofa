@@ -548,7 +548,9 @@
     <string name="web_reading">Reading: %1$s</string>
     <string name="web_stopped_reason">Stopped: %1$s</string>
     <string name="web_no_step">Stopped: the model sent no usable step twice in a row.</string>
+    <string name="web_no_step_at">Stopped on %1$s: the model sent no usable step twice in a row.</string>
     <string name="web_max_turns">Stopped: the step limit for one web task was reached.</string>
+    <string name="web_max_turns_at">Stopped on %1$s: the step limit for one web task was reached.</string>
     <string name="web_failed">Stopped: %1$s</string>
     <string name="web_stopped_by_user">Stopped by you.</string>
     <string name="web_stopping">Stopping after this step…</string>

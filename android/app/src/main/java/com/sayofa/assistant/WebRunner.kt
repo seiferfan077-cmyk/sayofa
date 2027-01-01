@@ -22,9 +22,11 @@ interface WebWords {
     fun noPage(): String
     fun cloudTime(): String
     fun cloudFailed(): String
-    fun maxTurns(): String
+    /** The step limit was reached: [host] is the site it was working on, empty when there is none. */
+    fun maxTurns(host: String): String
     fun stoppedReason(reason: String): String
-    fun noStep(): String
+    /** The model sent no usable step: [host] is the site, empty when there is none. */
+    fun noStep(host: String): String
     fun failed(message: String): String
     fun reviewStart(count: Int): String
     fun cancelled(): String
@@ -79,6 +81,12 @@ class WebRunner(
     /** Counts identical steps on an unchanged page, so the loop stops instead of spending every turn. */
     private val circles = Circles()
 
+    /** The site the last turn was on, so a stop can name it instead of leaving the user with a bare reason. */
+    private var lastHost = ""
+
+    /** The last page read, so a stop can be written into that site's memory. */
+    private var lastUrl = ""
+
     suspend fun run(goal: String, browser: BrowserSession, firstUrl: String): WebOutcome {
         var note = ""
         var emptyTurns = 0
@@ -118,6 +126,8 @@ class WebRunner(
                     if (site.isNotEmpty()) sayLine(words.siteMemory(SiteMemory.hostOfUrl(page.url)))
                     siteMemory = site
                 }
+                lastHost = SiteMemory.hostOfUrl(page.url)
+                lastUrl = page.url
                 sayLine(words.reading(page.title.ifEmpty { page.url }))
                 rememberPage(page)
                 val out = StringBuilder()
@@ -242,12 +252,13 @@ class WebRunner(
                 }
                 if (!acted) {
                     emptyTurns++
-                    if (emptyTurns >= 2) return stop(words.noStep())
+                    if (emptyTurns >= 2) return stopAt(words.noStep(lastHost), after.url, "stopped: no usable step")
                 } else {
                     emptyTurns = 0
                 }
             }
-            return stop(if (isCancelled()) words.cancelled() else words.maxTurns())
+            return if (isCancelled()) stop(words.cancelled())
+                else stopAt(words.maxTurns(lastHost), lastUrl, "stopped: the step limit was reached")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -260,6 +271,12 @@ class WebRunner(
     private fun sayLine(line: String) {
         lastSaid = line
         say(line)
+    }
+
+    /** A stop worth remembering: the site learns how this task ended, so the next one starts with that. */
+    private fun stopAt(line: String, url: String, note: String): WebOutcome {
+        if (url.isNotBlank()) runCatching { rememberSite(url, note) }
+        return stop(line)
     }
 
     private fun stop(line: String): WebOutcome {
