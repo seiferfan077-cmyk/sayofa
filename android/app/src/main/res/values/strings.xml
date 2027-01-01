@@ -597,6 +597,7 @@
     <string name="night_no_browser">The cloud browser did not open, so this one did not run.</string>
     <string name="night_stopped">The night run stopped.</string>
     <string name="night_battery_hint">The phone is still allowed to save power by stopping apps in the background. Allow Sayofa to run without battery limits (Permissions above) so a night is not cut short.</string>
+    <string name="notif_channel_answers">Answers</string>
     <string name="web_bank_blocked">This is a bank site, and banks are the one thing Sayofa does not touch. Nothing was opened.</string>
     <string name="night_nothing_yet">No night has run yet, so there is nothing to report.</string>
     <string name="night_key_rejected_rest">The key was refused, so this one did not run.</string>

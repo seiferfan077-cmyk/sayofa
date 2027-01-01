@@ -395,6 +395,15 @@ class WebAgentActivity : Activity() {
             }
         }
         stopEverything(outcome.line)
+        if (outcome.done && outcome.message.isNotBlank()) {
+            // An answer that scrolls out of a log is an answer lost: keep it in the shade, and in the memory the
+            // next task reads, so "and what was the price?" does not start from zero again.
+            runCatching { AnswerNotify.show(this, task, outcome.message) }
+            runCatching {
+                ChatLog.append(this, user = true, text = task.take(200))
+                ChatLog.append(this, user = false, text = outcome.message.take(300), kind = ChatEntry.KIND_ANSWER)
+            }
+        }
     }
 
     /** The loop's words from the strings, so the same loop speaks the app's language wherever it runs. */

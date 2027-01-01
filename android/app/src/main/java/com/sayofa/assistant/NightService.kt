@@ -125,6 +125,8 @@ class NightService : Service() {
         val lock = power?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sayofa:night")?.apply { setReferenceCounted(false) }
         val store = TaskStore.of(this)
         val sites = SiteMemory.of(this)
+        /** The goal behind each task record, so a finished night task can be remembered with what was asked. */
+        val goals = java.util.concurrent.ConcurrentHashMap<String, String>()
         try {
             val run = NightRun(
                 queue = queue,
@@ -157,9 +159,22 @@ class NightService : Service() {
                 rememberSite = { url, note -> runCatching { sites.remember(url, note) } },
                 keyRefusedLine = { getString(R.string.night_key_rejected_rest) },
                 hooks = NightRun.Hooks(
-                    begin = { goal -> runCatching { store.begin(goal, "web-cloud").id }.getOrNull() },
+                    begin = { goal ->
+                        runCatching { store.begin(goal, "web-cloud").id }.getOrNull()?.also { id -> goals[id] = goal }
+                    },
                     step = { id, step -> runCatching { store.step(id, step) } },
-                    finish = { id, status, line -> runCatching { store.finish(id, status, line) } },
+                    finish = { id, status, line ->
+                        runCatching { store.finish(id, status, line) }
+                        if (status == TaskRecord.DONE) {
+                            runCatching {
+                                val goal = goals[id].orEmpty()
+                                if (goal.isNotBlank()) {
+                                    ChatLog.append(this, user = true, text = goal.take(200))
+                                    ChatLog.append(this, user = false, text = line.take(300), kind = ChatEntry.KIND_ANSWER)
+                                }
+                            }
+                        }
+                    },
                 ),
             )
             run.run()
