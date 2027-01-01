@@ -17,8 +17,8 @@ android {
         applicationId = "com.sayofa.assistant"
         minSdk = 30
         targetSdk = 36
-        versionCode = 84
-        versionName = "1.5.56"
+        versionCode = 85
+        versionName = "1.5.57"
         // Phones only. The x86 libraries are for emulators and added more than 110 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         buildConfigField("String", "SEED_GEMINI_KEY", "\"${localStr("sayofa.gemini.key")}\"")

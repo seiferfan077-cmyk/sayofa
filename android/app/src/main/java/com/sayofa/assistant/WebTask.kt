@@ -35,6 +35,7 @@ class WebPage(
             append(terms.joinToString(" | ") { Observation.quote(it) })
             append('\n')
         }
+        PageDigest.hurdle(text, elements)?.let { append("HURDLE: ").append(it).append('\n') }
         append("ELEMENTS:\n")
         elements.take(limit).forEach { e ->
             append('#').append(e.id).append(' ').append(e.role)
@@ -324,6 +325,27 @@ object PageDigest {
         }
         return out.toList()
     }
+
+    /**
+     * What stands between the agent and the page, when it is something only the user can pass.
+     *
+     * A sign-in wall, a captcha or a block page looks like an ordinary page to a model that is only reading text,
+     * so it tries a few more steps and then fails for no stated reason. Naming the wall lets it stop with the truth.
+     */
+    fun hurdle(text: String, elements: List<WebElement>): String? {
+        val lower = text.lowercase()
+        val labels = elements.joinToString(" ") { it.label.lowercase() + " " + it.role.lowercase() }
+        val both = lower + " " + labels
+        if (CAPTCHA.any { it in both }) return "a captcha (only the user can pass it) - stop and say so"
+        if (BLOCKED.any { it in both }) return "the site refused this request - stop and say so"
+        val password = elements.any { it.role.contains("password") }
+        if (password && SIGN_IN.any { it in both }) return "a sign-in wall (the user's own account) - stop and ask the user"
+        return null
+    }
+
+    private val CAPTCHA = listOf("captcha", "recaptcha", "أنا لست روبوت", "أنا مش روبوت", "تحقق من أنك", "verify you are human")
+    private val BLOCKED = listOf("access denied", "403 forbidden", "تم حظر", "غير مسموح بالدخول", "unusual traffic")
+    private val SIGN_IN = listOf("sign in", "log in", "login", "تسجيل الدخول", "دخول", "كلمة المرور", "password")
 
     /** Arabic and English, both spellings where people write the same word two ways. */
     private val TERM_WORDS = listOf(

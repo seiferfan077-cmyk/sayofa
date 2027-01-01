@@ -2,6 +2,7 @@ package com.sayofa.assistant
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -75,5 +76,33 @@ class PageDigestTest {
         assertTrue(page.contains("TERMS:"))
         val plain = WebPage("https://a.com", "t", "لابتوب خفيف", emptyList()).describe()
         assertFalse(plain.contains("TERMS:"))
+    }
+
+    @Test fun aSignInWallIsNamed() {
+        val page = WebPage(
+            "https://a.com/login", "Sign in",
+            "Sign in to continue. Email and password.",
+            listOf(WebElement("1", "input:password", "Password", ""), WebElement("2", "button", "Sign in", "")),
+        )
+        val shown = page.describe()
+        assertTrue(shown.contains("HURDLE:"))
+        assertTrue(shown.contains("sign-in"))
+    }
+
+    @Test fun aCaptchaIsNamed() {
+        val page = WebPage("https://a.com", "t", "Please complete the captcha to continue", emptyList())
+        assertTrue(page.describe().contains("captcha"))
+    }
+
+    @Test fun anOrdinaryPageHasNoHurdle() {
+        val page = WebPage("https://a.com", "t", "لابتوب خفيف بسعر 12,000 جنيه", listOf(WebElement("1", "a", "Buy", "")))
+        assertFalse(page.describe().contains("HURDLE:"))
+        assertNull(PageDigest.hurdle("", emptyList()))
+    }
+
+    @Test fun aPasswordFieldWithoutASignInWordIsNotAWall() {
+        // A checkout with a password field but no sign-in language is a form to fill, not a wall to report.
+        val page = WebPage("https://a.com", "t", "أدخل كلمة المرور الجديدة", emptyList())
+        assertNull(PageDigest.hurdle("أدخل كلمة المرور الجديدة", emptyList()))
     }
 }
