@@ -8,6 +8,15 @@
 # Everything here is generated in a throwaway temp dir: two keystores, two keys, one manifest.
 # No real keystore, no real password, nothing committed, no network, no Android SDK.
 #
+#
+# exit codes (what each one means to a caller, so CI does not read a config failure as a rejection):
+#   0  every case behaved as required
+#   1  at least one case did not behave as required (this script)
+#   2  the harness could not run: missing verifier, or keytool/openssl not installed
+# The verifier under test answers:
+#   0  VERIFIED  - the signature matches the manifest
+#   6  REJECTED  - the signature does not match (this is a result, not an error)
+#   1  could not verify at all (missing or wrong keystore password, missing alias, no env)
 # usage: tools/test-verify-data-manifest.sh
 set -uo pipefail
 
@@ -111,14 +120,14 @@ run_verify 6 REJECTED "signature from a different manifest is rejected" "$KS_A" 
 echo
 echo "== missing configuration must not pass =="
 out="$(SIGNING_STORE_PASSWORD="$PW" "$VERIFY" "$MAN" "$SIG_A" 2>&1)"; code=$?
-if [ "$code" -ne 0 ] && [ "${out#*SIGNING_KEYSTORE_PATH}" != "$out" ]; then
+if [ "$code" -eq 1 ] && [ "${out#*SIGNING_KEYSTORE_PATH}" != "$out" ]; then
   ok "no keystore path: exit $code and names SIGNING_KEYSTORE_PATH"
 else
   bad "no keystore path: exit $code, output: $(printf '%s' "$out" | tr '\n' ' ')"
 fi
 
 out="$(SIGNING_KEYSTORE_PATH="$KS_A" "$VERIFY" "$MAN" "$SIG_A" 2>&1)"; code=$?
-if [ "$code" -ne 0 ] && [ "${out#*SIGNING_STORE_PASSWORD}" != "$out" ]; then
+if [ "$code" -eq 1 ] && [ "${out#*SIGNING_STORE_PASSWORD}" != "$out" ]; then
   ok "no store password: exit $code and names SIGNING_STORE_PASSWORD"
 else
   bad "no store password: exit $code, output: $(printf '%s' "$out" | tr '\n' ' ')"
@@ -126,10 +135,27 @@ fi
 
 out="$(SIGNING_KEYSTORE_PATH="$KS_A" SIGNING_STORE_PASSWORD="$PW" SIGNING_KEY_ALIAS=not-here \
        "$VERIFY" "$MAN" "$SIG_A" 2>&1)"; code=$?
-if [ "$code" -ne 0 ] && [ "${out#*VERIFIED}" = "$out" ]; then
+if [ "$code" -eq 1 ] && [ "${out#*VERIFIED}" = "$out" ]; then
   ok "alias not in keystore: exit $code and never prints VERIFIED"
 else
   bad "alias not in keystore: exit $code, output: $(printf '%s' "$out" | tr '\n' ' ')"
+fi
+
+# the case that matters for CI: a wrong password is "could not verify", not "rejected".
+out="$(SIGNING_KEYSTORE_PATH="$KS_A" SIGNING_STORE_PASSWORD=wrong-password SIGNING_KEY_ALIAS=sayofa \
+  "$VERIFY" "$MAN" "$SIG_A" 2>&1)"; code=$?
+if [ "$code" -eq 1 ] && [ "${out#*VERIFIED}" = "$out" ] && [ "${out#*REJECTED}" = "$out" ]; then
+  ok "wrong keystore password: exit 1 (could not verify), never 6 (rejected)"
+else
+  bad "wrong keystore password: exit $code, wanted 1; output: $(printf '%s' "$out" | tr '\n' ' ')"
+fi
+
+out="$(SIGNING_KEYSTORE_PATH="$TMP/does-not-exist.p12" SIGNING_STORE_PASSWORD="$PW" SIGNING_KEY_ALIAS=sayofa \
+  "$VERIFY" "$MAN" "$SIG_A" 2>&1)"; code=$?
+if [ "$code" -eq 1 ] && [ "${out#*VERIFIED}" = "$out" ] && [ "${out#*REJECTED}" = "$out" ]; then
+  ok "missing keystore file: exit 1 (could not verify), never 6 (rejected)"
+else
+  bad "missing keystore file: exit $code, wanted 1; output: $(printf '%s' "$out" | tr '\n' ' ')"
 fi
 
 echo
