@@ -16,6 +16,8 @@ class WebRunnerTest {
     private class FakeBrowser(
         var pages: MutableList<WebPage> = mutableListOf(),
         override val kind: String = "local",
+        /** How many of the first loads come back blank, as a phone network sometimes does. */
+        var blankLoads: Int = 0,
     ) : BrowserSession {
         val opened = ArrayList<String>()
         var closed = false
@@ -24,9 +26,24 @@ class WebRunnerTest {
         override suspend fun open(url: String) {
             opened += url
             index = 0
+            if (blankLoads > 0) {
+                blankLoads--
+                blankUntilSecondLoad = true
+            } else {
+                blankUntilSecondLoad = false
+            }
         }
 
-        override suspend fun snapshot(): WebPage = pages.getOrElse(index) { pages.lastOrNull() ?: emptyPage() }
+        private var blankUntilSecondLoad = false
+
+        override suspend fun snapshot(): WebPage {
+            if (blankUntilSecondLoad) {
+                // The first read after a failed load is the blank page the phone actually shows.
+                blankUntilSecondLoad = false
+                return emptyPage()
+            }
+            return pages.getOrElse(index) { pages.lastOrNull() ?: emptyPage() }
+        }
         override suspend fun click(ref: String): Boolean = true
         override suspend fun type(ref: String, text: String): Boolean = true
         override suspend fun scroll(dy: Int) {}
@@ -220,5 +237,14 @@ class WebRunnerTest {
         val out = runner(planner).run("دوّر على حاجة", browser, "https://a.com/")
         assertEquals("bank blocked", out.reason)
         assertEquals(listOf("https://a.com/"), browser.opened)
+    }
+
+    @Test fun aBlankFirstLoadIsTriedOnceMoreBeforeGivingUp() = runBlocking {
+        val browser = FakeBrowser(blankLoads = 1).apply { show(page("https://a.com/", "hello there")) }
+        val planner = FakePlanner(mutableListOf("""done "وصلت"""", """done "تمام""""))
+        val out = runner(planner).run("افتح الموقع", browser, "https://a.com/")
+        assertTrue(out.done)
+        // The address was opened twice: once that came back blank, once that worked.
+        assertEquals(listOf("https://a.com/", "https://a.com/"), browser.opened)
     }
 }

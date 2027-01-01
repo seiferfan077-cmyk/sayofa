@@ -91,6 +91,13 @@ class WebRunner(
                 }
                 browser.settle()
                 var page = browser.snapshot()
+                if (turn == 1 && page.elements.isEmpty() && page.text.isBlank()) {
+                    // The first load on a phone network can fail quietly and leave a blank page: try the address
+                    // once more before planning on nothing.
+                    browser.open(firstUrl)
+                    browser.settle()
+                    page = browser.snapshot()
+                }
                 if (page.elements.isEmpty() && page.text.isBlank() && page.url.isNotBlank()) {
                     // A page that renders late looks empty for a moment: wait once more before calling it empty.
                     delay(1500)
