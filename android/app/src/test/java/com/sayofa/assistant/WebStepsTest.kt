@@ -119,4 +119,15 @@ class WebStepsTest {
         assertTrue(WebStability.note(before, samePage).startsWith("page changed"))
         assertTrue(WebStability.note(before, otherPage).startsWith("page ->"))
     }
+
+    @Test fun aSiteWrittenInASentenceLosesTheSentencePunctuation() {
+        assertEquals("https://amazon.eg", WebStart.firstUrl("افتح amazon.eg."))
+        assertEquals("https://noon.com", WebStart.firstUrl("بص على noon.com, وقولي السعر"))
+        assertEquals("https://example.com/a?b=1", WebStart.firstUrl("(شوف https://example.com/a?b=1)"))
+    }
+
+    @Test fun aWordThatOnlyLooksLikeASiteBecomesASearch() {
+        val url = WebStart.firstUrl("اشتري com.")
+        assertTrue(url.startsWith("https://duckduckgo.com/?q="))
+    }
 }

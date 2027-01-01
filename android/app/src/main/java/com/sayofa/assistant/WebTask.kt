@@ -371,10 +371,15 @@ object WebStart {
     private val SITE = Regex("(https?://\\S+|[a-z0-9-]+\\.(com|net|org|io|eg|dev|app)\\S*)", RegexOption.IGNORE_CASE)
 
     fun firstUrl(task: String): String {
-        val site = SITE.find(task)?.value
-        return if (site != null) WebSteps.normalizeUrl(site)
+        val site = SITE.find(task)?.value?.let { clean(it) }
+        // A word that only looked like a site ("com." or "app.") is not one: the task becomes a search instead.
+        return if (site != null && '.' in site.substringAfter("://", site))
+            WebSteps.normalizeUrl(site)
         else "https://duckduckgo.com/?q=" + java.net.URLEncoder.encode(task, "UTF-8")
     }
+
+    /** A site written in a sentence carries the sentence's punctuation: "افتح amazon.eg." is amazon.eg. */
+    fun clean(site: String): String = site.trim().trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}', '\'', '"')
 }
 
 /**

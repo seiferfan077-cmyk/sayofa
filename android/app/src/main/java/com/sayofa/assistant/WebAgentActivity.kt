@@ -59,6 +59,9 @@ class WebAgentActivity : Activity() {
     /** The browser this task runs on: the phone's WebView, or a real Chromium on a server. */
     private var session: BrowserSession? = null
 
+    /** The running task, so a second one cannot start on the same browser while the first is still stopping. */
+    private var job: kotlinx.coroutines.Job? = null
+
     private val ink = 0xFF272421.toInt()
     private val muted = 0xFF77716B.toInt()
     private val paper = 0xFFFBFAF8.toInt()
@@ -280,7 +283,21 @@ class WebAgentActivity : Activity() {
     }
 
     private fun start() {
-        if (running) { stopEverything(getString(R.string.web_stopped_by_user)); return }
+        if (running) {
+            // The loop stops between steps, not instantly, so the button says so instead of claiming it stopped:
+            // the real line ("Stopped by you") comes when the loop has actually stopped.
+            running = false
+            runButton.text = getString(R.string.web_start)
+            say(getString(R.string.web_stopping))
+            updateControls()
+            return
+        }
+        // The last task is still finishing its step: starting a second one here would take its browser from under
+        // it, and the two would write over each other's session.
+        if (job?.isActive == true) {
+            say(getString(R.string.web_still_stopping))
+            return
+        }
         val task = taskInput.text.toString().trim()
         if (task.isEmpty()) {
             say(getString(R.string.web_need_task))
@@ -293,7 +310,7 @@ class WebAgentActivity : Activity() {
         running = true
         runButton.text = getString(R.string.web_stop)
         logView.text = ""
-        scope.launch {
+        job = scope.launch {
             val s = openSession()
             if (s == null) {
                 stopEverything(getString(R.string.web_cloud_failed))
