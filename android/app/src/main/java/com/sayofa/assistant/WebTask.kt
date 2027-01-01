@@ -29,6 +29,12 @@ class WebPage(
             append(numbers.joinToString(" | ") { Observation.quote(it) })
             append('\n')
         }
+        val terms = PageDigest.terms(text)
+        if (terms.isNotEmpty()) {
+            append("TERMS: ")
+            append(terms.joinToString(" | ") { Observation.quote(it) })
+            append('\n')
+        }
         append("ELEMENTS:\n")
         elements.take(limit).forEach { e ->
             append('#').append(e.id).append(' ').append(e.role)
@@ -295,6 +301,37 @@ object WebStart {
  * short, quoted, and only from what the page actually says.
  */
 object PageDigest {
+
+    /**
+     * The words that decide whether a deal is good or a promise is real: shipping, fees, returns, warranty, taxes.
+     * The first mention of each is quoted with the words around it, so a fee in small print reaches the model.
+     */
+    fun terms(text: String, max: Int = 4, width: Int = 60): List<String> {
+        if (text.isBlank()) return emptyList()
+        val flat = text.replace('\n', ' ').replace('\u00a0', ' ').replace(Regex("\\s+"), " ")
+        val lower = flat.lowercase()
+        val out = LinkedHashSet<String>()
+        for (word in TERM_WORDS) {
+            if (out.size >= max) break
+            val at = lower.indexOf(word)
+            if (at < 0) continue
+            val start = (at - width).coerceAtLeast(0)
+            val end = (at + word.length + width).coerceAtMost(flat.length - 1)
+            val snippet = flat.substring(start, end + 1).trim()
+            if (snippet.length < word.length + 3) continue
+            if (out.any { it.contains(snippet) || snippet.contains(it) }) continue
+            out += snippet
+        }
+        return out.toList()
+    }
+
+    /** Arabic and English, both spellings where people write the same word two ways. */
+    private val TERM_WORDS = listOf(
+        "الشحن", "شحن", "التوصيل", "توصيل", "الإرجاع", "الارجاع", "إرجاع", "ارجاع", "استرجاع",
+        "الضمان", "ضمان", "رسوم", "الرسوم", "مصاريف", "الشروط", "شروط", "الضرائب", "ضريبة", "جمارك",
+        "shipping", "delivery", "returns", "return policy", "refund", "warranty", "fee", "fees",
+        "terms", "tax", "vat", "customs", "installation",
+    )
 
     /** Latin digits, Arabic-Indic (٠-٩) and Persian (۰-۹), with the separators people write between them. */
     private const val DIGIT = "[0-9\\u0660-\\u0669\\u06F0-\\u06F9]"

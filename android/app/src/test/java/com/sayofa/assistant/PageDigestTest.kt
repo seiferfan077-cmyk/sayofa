@@ -49,4 +49,31 @@ class PageDigestTest {
         val without = WebPage("https://a.com", "t", "مفيش أرقام", emptyList()).describe()
         assertFalse(without.contains("NUMBERS:"))
     }
+
+    @Test fun aFeeInSmallPrintReachesTheModel() {
+        val text = "لابتوب خفيف للشغل. ".repeat(60) + "رسوم التوصيل 75 جنيه، والإرجاع مجاني خلال 14 يوم."
+        val terms = PageDigest.terms(text)
+        assertTrue(terms.any { it.contains("رسوم") })
+        assertTrue(terms.any { it.contains("الإرجاع") || it.contains("ارجاع") })
+        assertTrue(terms.size <= 4)
+    }
+
+    @Test fun englishConditionsAreFoundToo() {
+        val terms = PageDigest.terms("Free shipping over 500 EGP. Returns within 14 days. Warranty 2 years.")
+        assertTrue(terms.any { it.contains("shipping") })
+        assertTrue(terms.any { it.contains("Returns") || it.contains("returns") })
+        assertTrue(terms.any { it.contains("Warranty") || it.contains("warranty") })
+    }
+
+    @Test fun aPageWithNoConditionsAddsNothing() {
+        assertTrue(PageDigest.terms("لابتوب خفيف للشغل اليومي").isEmpty())
+        assertTrue(PageDigest.terms("").isEmpty())
+    }
+
+    @Test fun theTermsLineAppearsOnlyWhenThereAreConditions() {
+        val page = WebPage("https://a.com", "t", "الشحن 50 جنيه", emptyList()).describe()
+        assertTrue(page.contains("TERMS:"))
+        val plain = WebPage("https://a.com", "t", "لابتوب خفيف", emptyList()).describe()
+        assertFalse(plain.contains("TERMS:"))
+    }
 }
