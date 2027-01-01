@@ -31,6 +31,35 @@ object BankGuard {
         return segments.any { it in packageSegments }
     }
 
+    /**
+     * The same rule on the web. A bank is off limits whether it is an app on the phone or a page in the browser:
+     * the owner banned one category, not one delivery method, and a night task has nobody watching it.
+     *
+     * Matched on the host only, never on a path or a query, and only with words that mean a bank on their own.
+     */
+    fun isBankSite(url: String): Boolean {
+        val host = SiteMemory.hostOfUrl(url)
+        if (host.isEmpty()) return false
+        if (BANK_DOMAINS.any { host == it || host.endsWith(".$it") }) return true
+        val labels = host.split('.')
+        return labels.any { label ->
+            val lower = label.lowercase(Locale.ROOT)
+            // "bank"/"banco"/"banque" inside a label: bankofamerica, mybank, bancosantander.
+            SITE_WORDS.any { word -> lower == word || lower.startsWith(word) || lower.endsWith(word) }
+        }
+    }
+
+    /** Domains whose name says nothing about banking but which are banks all the same. */
+    private val BANK_DOMAINS = setOf(
+        "cibeg.com", "nbe.com.eg", "banquemisr.com", "qnb.com", "qnbalahli.com",
+        "hsbc.com", "hsbc.com.eg", "adcb.com", "emiratesnbd.com", "alrajhibank.com.sa", "alahli.com",
+        "riyadbank.com", "alinma.com", "sabb.com", "saib.com.sa", "aaib.com", "nbk.com", "bankfab.com",
+        "bmisr.com", "alexbank.com",
+    )
+
+    /** Words that make a host a bank on their own. Kept short: a wrong block is a blocked shop, not a leak. */
+    private val SITE_WORDS = setOf("bank", "banking", "banque", "banco", "banca")
+
     /** The note the model sees, and the reason the user hears. */
     const val NOTE = "blocked: banking apps are off limits (the owner's rule). Sayofa does not open a bank app or act inside one."
 }

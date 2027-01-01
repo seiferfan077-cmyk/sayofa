@@ -28,6 +28,7 @@ interface WebWords {
     fun failed(message: String): String
     fun reviewStart(count: Int): String
     fun cancelled(): String
+    fun bankBlocked(): String
 }
 
 /**
@@ -84,6 +85,7 @@ class WebRunner(
                 pause()
                 if (isCancelled()) break
                 if (turn == 1) {
+                    if (BankGuard.isBankSite(firstUrl)) return stop(words.bankBlocked())
                     sayLine(words.opening())
                     browser.open(firstUrl)
                 }
@@ -155,6 +157,8 @@ class WebRunner(
                             return WebOutcome(false, line, step.reason)
                         }
                         is WebStep.Open -> {
+                            // The owner's one banned category, on the web as on the phone: a bank is not opened.
+                            if (BankGuard.isBankSite(step.url)) return stop(words.bankBlocked())
                             note = "open ${step.url}"
                             browser.open(step.url)
                             browser.settle()

@@ -54,6 +54,7 @@ private class ServiceWords(private val ctx: Context) : WebWords {
     override fun failed(message: String) = res.getString(R.string.web_failed, message)
     override fun reviewStart(count: Int) = res.getString(R.string.web_review_start, count)
     override fun cancelled() = res.getString(R.string.web_stopped_by_user)
+    override fun bankBlocked() = res.getString(R.string.web_bank_blocked)
 }
 
 /**

@@ -77,6 +77,7 @@ class WebRunnerTest {
         override fun failed(message: String) = "failed: $message"
         override fun reviewStart(count: Int) = "review with $count"
         override fun cancelled() = "cancelled"
+        override fun bankBlocked() = "bank blocked"
     }
 
     private fun page(url: String, text: String, title: String = "title") = WebPage(
@@ -202,5 +203,22 @@ class WebRunnerTest {
         assertTrue(logs.any { it.contains("PARALLEL REVIEW") })
         // The second real turn carries the helpers' finding into its prompt.
         assertTrue(planner.asks[1].contains("PARALLEL REVIEW"))
+    }
+
+    @Test fun aBankSiteIsNeverOpened() = runBlocking {
+        val browser = FakeBrowser().apply { show(page("https://www.cibeg.com/", "login")) }
+        val planner = FakePlanner(mutableListOf("""done "x""""))
+        val out = runner(planner).run("افتح حسابي في البنك", browser, "https://www.cibeg.com/")
+        assertEquals("bank blocked", out.reason)
+        assertTrue(browser.opened.isEmpty())
+        assertTrue(planner.asks.isEmpty())
+    }
+
+    @Test fun aStepThatOpensABankIsRefusedMidTask() = runBlocking {
+        val browser = FakeBrowser().apply { show(page("https://a.com/", "hello")) }
+        val planner = FakePlanner(mutableListOf("open https://www.hsbc.com.eg/login"))
+        val out = runner(planner).run("دوّر على حاجة", browser, "https://a.com/")
+        assertEquals("bank blocked", out.reason)
+        assertEquals(listOf("https://a.com/"), browser.opened)
     }
 }

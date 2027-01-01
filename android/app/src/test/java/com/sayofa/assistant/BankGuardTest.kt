@@ -4,28 +4,33 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * The one banned category, on the web as on the phone. A wrong block costs a shop that can be reached another way;
+ * a wrong pass means the agent touches a bank, so the words are chosen to err on the side of blocking.
+ */
 class BankGuardTest {
-    @Test fun blocksByVisibleArabicName() {
-        assertTrue(BankGuard.isBank("com.example.walletapp", "البنك الأهلي"))
-        assertTrue(BankGuard.isBank(null, "بنك مصر"))
-        assertTrue(BankGuard.isBank("com.example.x", "مصرف الراجحي"))
+
+    @Test fun aBankSiteIsRecognisedByItsHost() {
+        assertTrue(BankGuard.isBankSite("https://www.cibeg.com/online"))
+        assertTrue(BankGuard.isBankSite("https://www.nbe.com.eg/"))
+        assertTrue(BankGuard.isBankSite("https://online.bankofamerica.com/"))
+        assertTrue(BankGuard.isBankSite("https://mybank.example.com/login"))
+        assertTrue(BankGuard.isBankSite("https://www.banquemisr.com/ar"))
+        assertTrue(BankGuard.isBankSite("https://m.qnbalahli.com/"))
     }
 
-    @Test fun blocksByVisibleEnglishName() {
-        assertTrue(BankGuard.isBank("com.example.x", "CIB Mobile Banking"))
-        assertTrue(BankGuard.isBank("com.example.x", "Banque Misr"))
+    @Test fun anOrdinaryShopIsNotABank() {
+        assertFalse(BankGuard.isBankSite("https://www.noon.com/eg/"))
+        assertFalse(BankGuard.isBankSite("https://www.amazon.eg/"))
+        assertFalse(BankGuard.isBankSite("https://duckduckgo.com/?q=bank"))
+        assertFalse(BankGuard.isBankSite("https://www.jumia.com.eg/banking-offers"))
+        assertFalse(BankGuard.isBankSite("not a url"))
+        assertFalse(BankGuard.isBankSite(""))
     }
 
-    @Test fun blocksByPackageSegment() {
-        assertTrue(BankGuard.isBank("com.cib.eg.mobile", null))
-        assertTrue(BankGuard.isBank("eg.com.nbe.mobile", null))
-        assertTrue(BankGuard.isBank("com.qnb.mobile.bank", null))
-    }
-
-    @Test fun leavesOrdinaryAppsAlone() {
-        assertFalse(BankGuard.isBank("com.whatsapp", "WhatsApp"))
-        assertFalse(BankGuard.isBank("com.example.bankapp", "Notes"))
-        assertFalse(BankGuard.isBank("com.example.shopping", null))
-        assertFalse(BankGuard.isBank(null, null))
+    @Test fun thePathAndQueryAreNotWhatDecides() {
+        // A shop's page that merely talks about banks is still a shop.
+        assertFalse(BankGuard.isBankSite("https://shop.example.com/bank-holiday-sale?bank=1"))
+        assertTrue(BankGuard.isBankSite("https://bank.example.com/holiday-sale"))
     }
 }
