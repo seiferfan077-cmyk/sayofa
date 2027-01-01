@@ -1312,7 +1312,8 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         if (!asked && now - prefs.updateCheckedAt < Updates.CHECK_EVERY_MS) return
         scope.launch {
-            val latest = Updates.latest()
+            // Only a version whose APK really exists is offered: a half-published release is not an update.
+            val latest = Updates.latestInstallable()
             if (latest != null) {
                 prefs.updateCheckedAt = now
                 prefs.latestVersion = latest

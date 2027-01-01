@@ -48,4 +48,11 @@ class UpdatesTest {
         assertTrue(Updates.APK_URL.startsWith("https://github.com/${Updates.REPO}/releases/latest/download/"))
         assertEquals(Updates.APK_URL + ".sha256", Updates.SHA_URL)
     }
+
+    @Test fun anUpdateIsAddressedByItsOwnTag() {
+        assertEquals(
+            "https://github.com/seiferfan077-cmyk/sayofa-assistant-updates/releases/download/v1.5.58/Sayofa.apk",
+            Updates.apkUrl("1.5.58"),
+        )
+    }
 }

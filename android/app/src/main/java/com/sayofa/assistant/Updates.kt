@@ -33,6 +33,23 @@ object Updates {
 
     fun versionIn(location: String?): String? = location?.let { Regex("/releases/tag/v(\\d+(?:\\.\\d+)*)$").find(it)?.groupValues?.get(1) }
 
+    /** The APK of one published version, addressed by its tag rather than by "latest". */
+    fun apkUrl(version: String): String = "https://github.com/$REPO/releases/download/v$version/Sayofa.apk"
+
+    /**
+     * The newest version that actually has an APK to install.
+     *
+     * A release can exist before its file is uploaded (a publish that broke halfway), and offering that one shows
+     * the user an update that cannot be downloaded. The asset is checked before the version is offered.
+     */
+    suspend fun latestInstallable(): String? = withContext(Dispatchers.IO) {
+        val version = latest() ?: return@withContext null
+        val hasApk = runCatching {
+            Http.auth.newCall(Request.Builder().url(apkUrl(version)).head().build()).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+        if (hasApk) version else null
+    }
+
     fun isNewer(latest: String?, current: String): Boolean {
         val a = latest?.split('.')?.map { it.toIntOrNull() ?: return false } ?: return false
         val b = current.split('.').map { it.toIntOrNull() ?: 0 }
