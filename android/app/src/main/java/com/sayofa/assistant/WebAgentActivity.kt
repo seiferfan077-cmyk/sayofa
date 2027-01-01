@@ -421,6 +421,8 @@ class WebAgentActivity : Activity() {
         override fun reviewStart(count: Int) = getString(R.string.web_review_start, count)
         override fun cancelled() = getString(R.string.web_stopped_by_user)
         override fun bankBlocked() = getString(R.string.web_bank_blocked)
+        override fun sameSpot(host: String) = getString(R.string.web_same_spot, host)
+        override fun finished() = getString(R.string.web_finished)
     }
 
     /** The running log only: the helpers' findings are worth keeping in the log without becoming the status line. */

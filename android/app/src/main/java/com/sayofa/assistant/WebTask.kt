@@ -179,7 +179,9 @@ object WebSteps {
         return when (verb) {
             "open", "goto", "navigate" -> {
                 val url = rest.trim('"', '\'', ' ')
-                if (url.isEmpty()) null else WebStep.Open(normalizeUrl(url))
+                // A link that is not a page (mailto:, tel:, intent:) is kept as written, so the loop refuses it out
+                // loud instead of turning it into an https address that cannot open.
+                if (url.isEmpty()) null else WebStep.Open(if (isWebUrl(url)) normalizeUrl(url) else url)
             }
             "tap", "click" -> ref(rest)?.let { WebStep.Tap(it) }
             "type", "fill", "replace" -> {
@@ -211,6 +213,19 @@ object WebSteps {
         val q = text[first]
         val end = text.indexOf(q, first + 1)
         return if (end > first) text.substring(first + 1, end) else null
+    }
+
+    /** The schemes that are a link but not a page: a mail app, a phone number, another app's own address. */
+    private val OTHER_SCHEMES = listOf(
+        "mailto:", "tel:", "sms:", "whatsapp:", "intent:", "market:", "javascript:", "data:", "file:",
+        "content:", "geo:", "bitcoin:",
+    )
+
+    /** True when this address can be opened as a page. A bare "example.com" counts: it is a site, not a scheme. */
+    fun isWebUrl(url: String): Boolean {
+        val lower = url.trim().lowercase()
+        if (lower.isEmpty()) return false
+        return OTHER_SCHEMES.none { lower.startsWith(it) }
     }
 
     /** A bare "example.com" is a site, not a search: it gets https:// instead of failing as an unknown scheme. */
@@ -256,12 +271,24 @@ object WebPrompt {
         When the task is finished, answer with done and one clear sentence.
     """.trimIndent()
 
-    fun turn(task: String, page: WebPage, lastNote: String, turn: Int): String = buildString {
+    /**
+     * One turn's prompt. [turnsLeft] is the count the loop has left: the last few turns say so, because a model that
+     * is cut off by the limit never gets to say what it found, and the user hears "the step limit was reached".
+     */
+    fun turn(task: String, page: WebPage, lastNote: String, turn: Int, turnsLeft: Int = 0): String = buildString {
         append("TASK: ").append(task).append('\n')
         append("TURN: ").append(turn).append('\n')
+        if (turnsLeft <= LAST_TURNS_WARNED) {
+            append("TURNS LEFT: ")
+            append(if (turnsLeft <= 0) "this is the last turn" else "$turnsLeft")
+            append(" - finish with done and what you found, or stop and the reason, this turn.\n")
+        }
         if (lastNote.isNotBlank()) append("LAST STEP: ").append(lastNote).append('\n')
         append('\n').append(page.describe())
     }
+
+    /** How near the end of its turns the loop starts asking the model to wrap up. */
+    const val LAST_TURNS_WARNED = 3
 }
 
 /**
@@ -280,6 +307,62 @@ object WebStability {
         before.url != after.url -> "page -> ${after.url.take(80)}"
         !same(before, after) -> "page changed (${before.elements.size} -> ${after.elements.size} elements)"
         else -> "page unchanged"
+    }
+}
+
+/**
+ * Going in circles: the same step, three turns running, on a page that never changed.
+ *
+ * The loop used to spend every one of its turns on a button that does nothing and then say "the step limit was
+ * reached", which tells the user nothing. A scroll or a wait is left out on purpose: those repeat without the task
+ * being stuck, and a long page is read by scrolling it.
+ */
+object WebLoop {
+    const val REPEATS = 3
+
+    /** Steps that are supposed to move the page. A scroll or a wait is not one of them. */
+    fun counts(step: WebStep): Boolean = when (step) {
+        is WebStep.Tap, is WebStep.TypeInto, is WebStep.Open, WebStep.Enter, WebStep.Back -> true
+        else -> false
+    }
+
+    fun signature(step: WebStep): String = when (step) {
+        is WebStep.Open -> "open ${step.url}"
+        is WebStep.Tap -> "tap #${step.ref}"
+        is WebStep.TypeInto -> "type #${step.ref} \"${step.text}\""
+        is WebStep.ScrollBy -> "scroll ${step.dy}"
+        WebStep.Enter -> "enter"
+        WebStep.Back -> "back"
+        is WebStep.Wait -> "wait ${step.ms}"
+        is WebStep.Done -> "done"
+        is WebStep.Stop -> "stop"
+    }
+}
+
+/**
+ * Counts the same step on the same page. One repeat is normal (a slow page), three is a loop, and the loop stops
+ * with the truth instead of burning the rest of its turns.
+ */
+class Circles(private val limit: Int = WebLoop.REPEATS) {
+    private var key = ""
+    private var streak = 0
+
+    /** How many times in a row the current step has been taken without the page moving. */
+    val count: Int get() = streak
+
+    /** True on the step that proves the task is going in circles. */
+    fun record(step: WebStep, pageUrl: String, pageUnchanged: Boolean): Boolean {
+        if (!WebLoop.counts(step) || !pageUnchanged) {
+            key = ""
+            streak = 0
+            return false
+        }
+        val next = WebLoop.signature(step) + "@" + pageUrl
+        if (next == key) streak++ else {
+            key = next
+            streak = 1
+        }
+        return streak >= limit
     }
 }
 

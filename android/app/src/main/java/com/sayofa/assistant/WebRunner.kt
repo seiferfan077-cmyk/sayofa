@@ -29,6 +29,12 @@ interface WebWords {
     fun reviewStart(count: Int): String
     fun cancelled(): String
     fun bankBlocked(): String
+
+    /** The loop is going in circles: the same step again and again on a page that does not move. */
+    fun sameSpot(host: String): String
+
+    /** The task said it was done but had nothing to say: the user still hears a line. */
+    fun finished(): String
 }
 
 /**
@@ -69,6 +75,9 @@ class WebRunner(
     private var reviewed = false
 
     private var lastSaid = ""
+
+    /** Counts identical steps on an unchanged page, so the loop stops instead of spending every turn. */
+    private val circles = Circles()
 
     suspend fun run(goal: String, browser: BrowserSession, firstUrl: String): WebOutcome {
         var note = ""
@@ -112,8 +121,8 @@ class WebRunner(
                 sayLine(words.reading(page.title.ifEmpty { page.url }))
                 rememberPage(page)
                 val out = StringBuilder()
-                val base = if (siteMemory.isEmpty()) WebPrompt.turn(goal, page, note, turn)
-                    else siteMemory + "\n\n" + WebPrompt.turn(goal, page, note, turn)
+                val base = if (siteMemory.isEmpty()) WebPrompt.turn(goal, page, note, turn, maxTurns - turn)
+                    else siteMemory + "\n\n" + WebPrompt.turn(goal, page, note, turn, maxTurns - turn)
                 val prompt = if (reviewNote.isEmpty()) base else reviewNote + "\n\n" + base
                 withContext(Dispatchers.IO) {
                     planner.stream(Turn(goal, system, prompt, null, thinking = false)) { chunk ->
@@ -124,10 +133,14 @@ class WebRunner(
                 var finished = false
                 var doneMessage = ""
                 var failures = 0
+                var lastStep: WebStep? = null
+                // What this turn's own step said, kept apart from the note of the turn before it.
+                var stepNote = ""
                 for (line in out.toString().lines()) {
                     if (isCancelled()) break
                     val step = WebSteps.parse(line) ?: continue
                     acted = true
+                    lastStep = step
                     onStep(line.trim().take(120))
                     when (step) {
                         is WebStep.Done -> {
@@ -166,47 +179,67 @@ class WebRunner(
                         is WebStep.Open -> {
                             // The owner's one banned category, on the web as on the phone: a bank is not opened.
                             if (BankGuard.isBankSite(step.url)) return stop(words.bankBlocked())
-                            note = "open ${step.url}"
-                            browser.open(step.url)
-                            browser.settle()
+                            // A link that is not a page (mailto:, tel:, intent:) is not opened as a broken address.
+                            if (!WebSteps.isWebUrl(step.url)) {
+                                stepNote = "not a page: ${step.url.take(40)}"
+                                log(stepNote)
+                            } else {
+                                stepNote = "open ${step.url}"
+                                browser.open(step.url)
+                                browser.settle()
+                            }
                         }
                         is WebStep.Tap -> {
-                            note = "tap #${step.ref}"
-                            if (!browser.click(step.ref)) note = failedStep(step, ++failures, browser)
+                            stepNote = "tap #${step.ref}"
+                            if (!browser.click(step.ref)) stepNote = failedStep(step, ++failures, browser)
                             browser.settle(3000)
                         }
                         is WebStep.TypeInto -> {
-                            note = "type #${step.ref}"
-                            if (!browser.type(step.ref, step.text)) note = failedStep(step, ++failures, browser)
+                            stepNote = "type #${step.ref}"
+                            if (!browser.type(step.ref, step.text)) stepNote = failedStep(step, ++failures, browser)
                             browser.settle(2000)
                         }
                         is WebStep.ScrollBy -> {
-                            note = if (step.dy > 0) "scroll down" else "scroll up"
+                            stepNote = if (step.dy > 0) "scroll down" else "scroll up"
                             browser.scroll(step.dy)
                             browser.settle(2000)
                         }
                         WebStep.Enter -> {
-                            note = "enter"
+                            stepNote = "enter"
                             browser.enter()
                             browser.settle(4000)
                         }
                         WebStep.Back -> {
-                            note = "back"
+                            stepNote = "back"
                             browser.back()
                             browser.settle(3000)
                         }
                         is WebStep.Wait -> {
-                            note = "wait ${step.ms}"
+                            stepNote = "wait ${step.ms}"
                             delay(step.ms.toLong())
                         }
                     }
                     if (finished) break
                 }
-                if (finished) return WebOutcome(true, doneMessage, "")
+                if (finished) {
+                    // A "done" with no words used to end the task silently: the user gets a line either way.
+                    return WebOutcome(true, doneMessage.ifBlank { words.finished() }, "")
+                }
                 // Proof, not assumption: the page is read again and the change is written into the next prompt.
                 val after = browser.snapshot()
                 rememberPage(after)
-                note = WebStability.note(page, after)
+                // The step's own reason is what the model needs (a tap that missed, a link that is not a page); the
+                // check of the page is added to it, so the next turn knows both why it failed and what moved.
+                val moved = WebStability.note(page, after)
+                note = if (stepNote.isBlank()) moved else "$stepNote | $moved"
+                val stuck = lastStep?.let { circles.record(it, after.url, WebStability.same(page, after)) } == true
+                if (stuck) {
+                    val host = SiteMemory.hostOfUrl(after.url.ifEmpty { page.url })
+                    val line = words.sameSpot(host.ifEmpty { after.url.take(60) })
+                    sayLine(line)
+                    runCatching { rememberSite(after.url, "stuck: the same step ${circles.count} times, page unchanged") }
+                    return WebOutcome(false, line, line)
+                }
                 if (!acted) {
                     emptyTurns++
                     if (emptyTurns >= 2) return stop(words.noStep())

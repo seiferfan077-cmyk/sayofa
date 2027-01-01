@@ -95,6 +95,8 @@ class WebRunnerTest {
         override fun reviewStart(count: Int) = "review with $count"
         override fun cancelled() = "cancelled"
         override fun bankBlocked() = "bank blocked"
+        override fun sameSpot(host: String) = "same spot $host"
+        override fun finished() = "finished"
     }
 
     private fun page(url: String, text: String, title: String = "title") = WebPage(
@@ -246,5 +248,47 @@ class WebRunnerTest {
         assertTrue(out.done)
         // The address was opened twice: once that came back blank, once that worked.
         assertEquals(listOf("https://a.com/", "https://a.com/"), browser.opened)
+    }
+
+    @Test fun aButtonThatDoesNothingStopsTheLoopWithTheTruth() = runBlocking {
+        val browser = FakeBrowser().apply { show(page("https://a.com/", "hello there")) }
+        val planner = FakePlanner(mutableListOf("tap #1", "tap #1", "tap #1", "tap #1", "tap #1", "tap #1"))
+        val out = runner(planner).run("اشتري الحاجة", browser, "https://a.com/")
+        assertFalse(out.done)
+        assertEquals("same spot a.com", out.reason)
+        // Three turns, not fourteen: the loop noticed instead of spending the rest of its turns.
+        assertEquals(3, planner.asks.size)
+    }
+
+    @Test fun aDoneWithNoWordsStillSaysALine() = runBlocking {
+        val browser = FakeBrowser().apply { show(page("https://a.com/", "hello there")) }
+        val planner = FakePlanner(mutableListOf("done"))
+        val out = runner(planner).run("بكام؟", browser, "https://a.com/")
+        assertTrue(out.done)
+        assertEquals("finished", out.line)
+    }
+
+    @Test fun aLinkThatIsNotAPageIsNotOpened() = runBlocking {
+        val browser = FakeBrowser().apply { show(page("https://a.com/", "hello there")) }
+        val planner = FakePlanner(mutableListOf("open mailto:help@a.com", """done "خلاص""""))
+        val out = runner(planner).run("راسل الدعم", browser, "https://a.com/")
+        assertTrue(out.done)
+        // Only the real page was opened: the mail link was refused, not turned into an https address.
+        assertEquals(listOf("https://a.com/"), browser.opened)
+        assertTrue(planner.asks[1].contains("not a page"))
+        // The step's own reason is kept, not overwritten by the check of the page.
+        assertTrue(planner.asks[1].contains("page unchanged"))
+    }
+
+    @Test fun theLastTurnsTellTheModelToWrapUp() = runBlocking {
+        val browser = FakeBrowser().apply { show(page("https://a.com/", "hello there")) }
+        val planner = FakePlanner(MutableList(6) { "scroll down" })
+        runner(planner, maxTurns = 6).run("دوّر", browser, "https://a.com/")
+        // Five turns left is not the end of anything; three and fewer are, and the last one says so.
+        assertFalse(planner.asks[0].contains("TURNS LEFT"))
+        assertFalse(planner.asks[1].contains("TURNS LEFT"))
+        assertTrue(planner.asks[2].contains("TURNS LEFT: 3"))
+        assertTrue(planner.asks[3].contains("TURNS LEFT: 2"))
+        assertTrue(planner.asks[5].contains("TURNS LEFT: this is the last turn"))
     }
 }

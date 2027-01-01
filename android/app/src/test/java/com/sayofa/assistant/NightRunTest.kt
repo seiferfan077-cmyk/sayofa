@@ -64,6 +64,8 @@ class NightRunTest {
         override fun reviewStart(count: Int) = "review $count"
         override fun cancelled() = "cancelled"
         override fun bankBlocked() = "bank blocked"
+        override fun sameSpot(host: String) = "same spot $host"
+        override fun finished() = "finished"
     }
 
     @Test fun theQueueIsDrainedInOrderAndEveryBrowserIsClosed() = runBlocking {
