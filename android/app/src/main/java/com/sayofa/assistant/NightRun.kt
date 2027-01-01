@@ -46,6 +46,10 @@ class NightRun(
     private val rememberSite: (String, String) -> Unit = { _, _ -> },
     /** What a task says when the key itself was refused, so the rest of the queue is not left unexplained. */
     private val keyRefusedLine: () -> String = { "" },
+    /** Whether the phone can still carry on: a night that runs it flat is not a night the user asked for. */
+    private val canContinue: () -> Boolean = { true },
+    /** What the rest of the queue says when it had to stop for that reason. */
+    private val stoppedLine: () -> String = { "" },
     private val hooks: Hooks = Hooks(),
     private val maxTurns: Int = NIGHT_TURNS,
 ) {
@@ -63,6 +67,14 @@ class NightRun(
         var stopped = 0
         var keyRefused = false
         while (true) {
+            if (!canContinue()) {
+                // The phone itself said no (a low battery): what is left waits, and the report says why.
+                val reason = stoppedLine()
+                val waiting = queue.pending()
+                waiting.forEach { rest -> queue.finish(rest.id, NightItem.STOPPED, reason) }
+                stopped += waiting.size
+                break
+            }
             val item = queue.startNext() ?: break
             ran++
             val recordId = runCatching { hooks.begin(item.goal) }.getOrNull()

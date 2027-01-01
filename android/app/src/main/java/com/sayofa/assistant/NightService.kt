@@ -158,6 +158,8 @@ class NightService : Service() {
                 siteMemoryFor = { url -> runCatching { sites.forPrompt(url) }.getOrDefault("") },
                 rememberSite = { url, note -> runCatching { sites.remember(url, note) } },
                 keyRefusedLine = { getString(R.string.night_key_rejected_rest) },
+                canContinue = { batteryAllowsWork() },
+                stoppedLine = { getString(R.string.night_battery_stop) },
                 hooks = NightRun.Hooks(
                     begin = { goal ->
                         runCatching { store.begin(goal, "web-cloud").id }.getOrNull()?.also { id -> goals[id] = goal }
@@ -199,6 +201,22 @@ class NightService : Service() {
             stopSelf()
         }
     }
+
+    /**
+     * A night that runs the phone flat is worse than a night that stops: below 15% and not charging, the rest of
+     * the queue waits for a better time, and the report says why instead of leaving it a mystery.
+     */
+    private fun batteryAllowsWork(): Boolean = runCatching {
+        val manager = getSystemService(android.os.BatteryManager::class.java)
+        val intent = registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        if (manager == null || intent == null) return@runCatching true
+        val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+        if (level < 0 || scale <= 0) return@runCatching true
+        val percent = level * 100 / scale
+        val charging = manager.isCharging
+        charging || percent > MIN_BATTERY_PERCENT
+    }.getOrDefault(true)
 
     private fun ensureChannel() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
@@ -242,6 +260,8 @@ class NightService : Service() {
     companion object {
         const val CHANNEL = "sayofa_night"
         const val NOTIF_ID = 42
+        /** Below this, with no charger, the night stops instead of draining the phone. */
+        const val MIN_BATTERY_PERCENT = 15
         const val ACTION_STOP = "com.sayofa.assistant.NIGHT_STOP"
         /** One night task may not run past this: a session that hangs must not hold the phone awake all night. */
         const val ITEM_CEILING_MS = 12 * 60_000L

@@ -557,6 +557,7 @@
     <string name="night_battery_hint">التليفون لسه مسموح له يوقف تطبيقات في الخلفية عشان البطارية. اسمح لسيوفة يشتغل من غير قيود البطارية (من الأذونات فوق) عشان الليلة متتقطعش.</string>
     <string name="notif_channel_answers">الإجابات</string>
     <string name="web_bank_blocked">ده موقع بنك، والبنوك هي الحاجة الوحيدة اللي سيوفة مش بيلمسها. مفيش حاجة اتفتحت.</string>
+    <string name="night_battery_stop">البطارية كانت واطية، فالمهمة دي استنت بدل ما تفضّي التليفون.</string>
     <string name="night_nothing_yet">مفيش ليلة اشتغلت لسه، فمفيش تقرير.</string>
     <string name="night_key_rejected_rest">المفتاح اترفض، فالمهمة دي ما اشتغلتش.</string>
     <string name="night_stopped_by_user">إنت وقّفتها، فالمهمة دي اتكتبت «وقفت».</string>

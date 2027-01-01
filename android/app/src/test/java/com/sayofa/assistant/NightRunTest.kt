@@ -200,4 +200,30 @@ class NightRunTest {
         assertEquals(listOf("مهمة"), begun)
         assertTrue(finished.single().startsWith("rec-1|done|"))
     }
+
+    @Test fun aLowBatteryStopsTheNightAndSaysWhy() = runBlocking {
+        val q = queue()
+        q.add("مهمة أولى", now = 1000L)
+        q.add("مهمة تانية", now = 2000L)
+        var checks = 0
+        val planner = FakePlanner(mutableListOf("""done "خلصت الأولى""""))
+        val run = NightRun(
+            queue = q,
+            planner = planner,
+            arabic = true,
+            words = Words(),
+            browserFor = { FakeBrowser(true) },
+            systemFor = { "system" },
+            canContinue = { checks++ == 0 },
+            stoppedLine = { "البطارية واطية" },
+        )
+        val summary = run.run()
+        assertEquals(1, summary.done)
+        assertEquals(1, summary.stopped)
+        assertEquals(1, summary.ran)
+        val items = q.all()
+        assertEquals(NightItem.DONE, items[0].state)
+        assertEquals(NightItem.STOPPED, items[1].state)
+        assertTrue(items[1].result.contains("البطارية"))
+    }
 }
