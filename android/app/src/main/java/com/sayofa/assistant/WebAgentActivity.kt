@@ -191,17 +191,22 @@ class WebAgentActivity : Activity() {
                 }
             }
             setDownloadListener { url, _, contentDisposition, mimeType, _ ->
-                val name = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
-                val target = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir, name)
                 // The page asked for a download: fetch it here so the agent can hand the user a real file path.
-                say(getString(R.string.web_downloading, name))
+                // The name is cleaned and made unique, and the file is written through a ".part" file with a size
+                // limit, so a broken download never leaves something on the phone that looks like a real file.
+                val name = WebDownload.safeName(
+                    android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType),
+                )
+                val folder = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+                val target = WebDownload.freeName(folder, name)
+                say(getString(R.string.web_downloading, target.name))
                 scope.launch(Dispatchers.IO) {
-                    runCatching {
-                        java.net.URL(url).openStream().use { input ->
-                            target.outputStream().use { output -> input.copyTo(output) }
-                        }
-                        withContext(Dispatchers.Main) { say(getString(R.string.web_downloaded, target.absolutePath)) }
-                    }.onFailure { withContext(Dispatchers.Main) { say(getString(R.string.web_download_failed, name)) } }
+                    val saved = runCatching { WebDownload.fetch(url, target) }
+                    withContext(Dispatchers.Main) {
+                        saved
+                            .onSuccess { say(getString(R.string.web_downloaded, target.absolutePath, WebDownload.human(it))) }
+                            .onFailure { say(getString(R.string.web_download_failed, target.name)) }
+                    }
                 }
             }
         }
