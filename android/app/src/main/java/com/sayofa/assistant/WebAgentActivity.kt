@@ -152,10 +152,15 @@ class WebAgentActivity : Activity() {
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(muted)
             setPadding(dp(8f), dp(4f), 0, dp(4f))
+            visibility = View.GONE
             setOnClickListener {
                 userHasControl = !userHasControl
                 text = getString(if (userHasControl) R.string.web_give_back else R.string.web_take_control)
                 say(getString(if (userHasControl) R.string.web_you_have_control else R.string.web_agent_back))
+                // Taking over a cloud browser without seeing it is not taking over anything: open the live view.
+                if (userHasControl) session?.liveViewUrl()?.let { url ->
+                    runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                }
             }
         }
         controlRow.addView(controlButton)
@@ -291,7 +296,7 @@ class WebAgentActivity : Activity() {
             }
             session = s
             sessionStartedAt = System.currentTimeMillis()
-            liveButton.visibility = if (s.liveViewUrl() != null) View.VISIBLE else View.GONE
+            updateControls()
             val store = TaskStore.of(this@WebAgentActivity)
             val record = runCatching { store.begin(task, if (s.kind == "cloud") "web-cloud" else "web-local") }.getOrNull()
             say(getString(if (s.kind == "cloud") R.string.web_on_cloud else R.string.web_on_phone))
@@ -301,6 +306,7 @@ class WebAgentActivity : Activity() {
             } finally {
                 runCatching { s.close() }
                 session = null
+                updateControls()
                 record?.let { r ->
                     runCatching { store.finish(r.id, TaskRecord.STOPPED, statusView.text.toString()) }
                 }
@@ -312,6 +318,25 @@ class WebAgentActivity : Activity() {
         running = false
         runButton.text = getString(R.string.web_start)
         say(reason)
+        updateControls()
+        // The list under the browser is what ran before: after a task it is out of date unless it is read again.
+        runCatching { showRecentTasks() }
+    }
+
+    /**
+     * What the two buttons may offer right now. A live view exists only while a session is open, and taking control
+     * only means something when the user can see the browser: the phone's own screen, or a cloud live view.
+     */
+    private fun updateControls() {
+        val s = session
+        val live = s?.liveViewUrl()
+        liveButton.visibility = if (s != null && live != null) View.VISIBLE else View.GONE
+        val canTakeOver = running && s != null && (s.kind == "local" || live != null)
+        controlButton.visibility = if (canTakeOver) View.VISIBLE else View.GONE
+        if (!canTakeOver && userHasControl) {
+            userHasControl = false
+            controlButton.text = getString(R.string.web_take_control)
+        }
     }
 
     /**
