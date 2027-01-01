@@ -2325,16 +2325,25 @@ class MainActivity : Activity() {
         }
         val queue = NightQueue.of(this)
         val items = runCatching { queue.all() }.getOrDefault(emptyList())
-        if (!isBatteryUnrestricted()) nightContainer.addView(mutedText(getString(R.string.night_battery_hint)), lp(bottom = 6))
         val plannerReady = runCatching { PlannerFactory.available(prefs) }.getOrDefault(false)
-        if (!plannerReady) {
-            nightContainer.addView(mutedText(getString(R.string.night_need_provider)))
-            if (items.none { it.state == NightItem.QUEUED || it.state == NightItem.RUNNING }) return
-        }
         val waiting = items.count { it.state == NightItem.QUEUED }
         val runningItem = items.firstOrNull { it.state == NightItem.RUNNING }
+        val lastFailure = items.lastOrNull { it.state == NightItem.FAILED }?.result.orEmpty()
+        // One sentence about whether tonight can actually run, instead of a pile of separate hints.
+        val check = NightCheck.line(
+            NightCheck.State(
+                hasCloudKey = true,
+                hasPlanner = plannerReady,
+                batteryUnrestricted = isBatteryUnrestricted(),
+                waiting = waiting,
+                running = runningItem != null,
+                armed = prefs.nightArmed,
+                lastFailure = lastFailure,
+            ),
+            Strings.isRtl(prefs.appLanguage),
+        )
+        if (check != null) nightContainer.addView(mutedText(check), lp(bottom = 6))
         if (runningItem != null) nightContainer.addView(mutedText(getString(R.string.night_now, runningItem.goal.take(50))), lp(bottom = 4))
-        else if (prefs.nightArmed && waiting > 0) nightContainer.addView(mutedText(getString(R.string.night_resume, waiting)), lp(bottom = 4))
         val report = runCatching { queue.report(Strings.isRtl(prefs.appLanguage), lines = 2) }.getOrDefault("")
         if (report.isNotEmpty()) nightContainer.addView(mutedText(report), lp(bottom = 6))
         val input = cleanInput(getString(R.string.night_hint), "")
